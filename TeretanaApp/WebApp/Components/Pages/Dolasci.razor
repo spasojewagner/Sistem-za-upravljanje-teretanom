@@ -1,0 +1,149 @@
+﻿@page "/dolasci"
+@rendermode InteractiveServer
+@inject IDolazakBusiness DolazakBusiness
+@inject IClanBusiness ClanBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Dolasci - Teretana</PageTitle>
+
+<h3>Evidencija Dolazaka</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="DodajDolazak">
+        <i class="bi bi-plus-circle"></i> Evidentiraj Dolazak
+    </button>
+    <button class="btn btn-info ms-2" @onclick="PrikaziDanasnje">
+        <i class="bi bi-calendar-day-fill"></i> Današnji dolasci (@brojDanasnjih)
+    </button>
+</div>
+
+@if (isLoading)
+{
+    <p><em>Učitavanje...</em></p>
+}
+else if (dolasci == null || dolasci.Count == 0)
+{
+    <div class="alert alert-info">Nema evidencije dolazaka.</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Član</th>
+                <th>Datum</th>
+                <th>Vreme</th>
+                <th>QR Kod</th>
+                <th>Akcije</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var dolazak in dolasci)
+            {
+                var clan = clanoviDict.ContainsKey(dolazak.ID_Clana)
+                ? clanoviDict[dolazak.ID_Clana]
+                : null;
+
+                <tr>
+                    <td>@dolazak.ID_Dolaska</td>
+                    <td>@(clan != null ? $"{clan.Ime} {clan.Prezime}" : $"ID: {dolazak.ID_Clana}")</td>
+                    <td>@dolazak.Datum.ToString("dd.MM.yyyy")</td>
+                    <td>@dolazak.Vreme.ToString(@"hh\:mm\:ss")</td>
+                    <td>@dolazak.QR_kod</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" @onclick="() => ObrisiDolazak(dolazak.ID_Dolaska)">
+                            <i class="bi bi-trash-fill"></i> Obriši
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (!string.IsNullOrEmpty(poruka))
+{
+    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger") mt-3">
+        @poruka
+    </div>
+}
+
+@code {
+    private List<Dolazak> dolasci = new();
+    private Dictionary<int, Clan> clanoviDict = new();
+    private int brojDanasnjih = 0;
+    private bool isLoading = true;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajDolazke();
+        await UcitajBrojDanasnjih();
+    }
+
+    private async Task UcitajDolazke()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            dolasci = DolazakBusiness.GetAll();
+            var clanovi = ClanBusiness.GetAll();
+            clanoviDict = clanovi.ToDictionary(c => c.ID_Clana);
+        });
+        isLoading = false;
+    }
+
+    private async Task UcitajBrojDanasnjih()
+    {
+        await Task.Run(() =>
+        {
+            brojDanasnjih = DolazakBusiness.GetBrojDolazakaZaDanas();
+        });
+    }
+
+    private async Task PrikaziDanasnje()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            dolasci = DolazakBusiness.GetByDatum(DateTime.Now);
+        });
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    private void DodajDolazak()
+    {
+        NavigationManager.NavigateTo("/dolasci/dodaj");
+    }
+
+    private async Task ObrisiDolazak(int id)
+    {
+        bool potvrda = await JSRuntime.InvokeAsync<bool>("confirm",
+            $"Da li ste sigurni da želite obrisati evidenciju dolaska?");
+
+        if (!potvrda) return;
+
+        var result = DolazakBusiness.Delete(id);
+
+        if (result.Status)
+        {
+            poruka = result.Message;
+            porukaUspesna = true;
+            await UcitajDolazke();
+            await UcitajBrojDanasnjih();
+        }
+        else
+        {
+            poruka = result.Message;
+            porukaUspesna = false;
+        }
+
+        StateHasChanged();
+    }
+
+    [Inject]
+    private IJSRuntime JSRuntime { get; set; } = default!;
+}

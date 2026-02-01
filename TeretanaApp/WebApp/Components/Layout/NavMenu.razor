@@ -1,0 +1,53 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">Teretana App</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Početna
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="clanovi">
+                <span class="bi bi-people-fill" aria-hidden="true"></span> Članovi
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="treneri">
+                <span class="bi bi-person-badge-fill" aria-hidden="true"></span> Treneri
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="clanarine">
+                <span class="bi bi-card-list" aria-hidden="true"></span> Članarine
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="dolasci">
+                <span class="bi bi-calendar-check-fill" aria-hidden="true"></span> Dolasci
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="radnici">
+                <span class="bi bi-briefcase-fill" aria-hidden="true"></span> Radnici
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="zahtevi">
+                <span class="bi bi-file-earmark-text-fill" aria-hidden="true"></span> Zahtevi
+            </NavLink>
+        </div>
+    </nav>
+</div>

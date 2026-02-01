@@ -1,0 +1,164 @@
+﻿@page "/clanarine"
+@rendermode InteractiveServer
+@inject IClanarinarBusiness ClanarinarBusiness
+@inject IClanBusiness ClanBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Članarine - Teretana</PageTitle>
+
+<h3>Lista Članarina</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="DodajClanarinu">
+        <i class="bi bi-plus-circle"></i> Dodaj Članarinu
+    </button>
+    <button class="btn btn-warning ms-2" @onclick="PrikaziIstekle">
+        <i class="bi bi-exclamation-triangle-fill"></i> Istekle članarine
+    </button>
+</div>
+
+@if (isLoading)
+{
+    <p><em>Učitavanje...</em></p>
+}
+else if (clanarine == null || clanarine.Count == 0)
+{
+    <div class="alert alert-info">Nema članarina u bazi.</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Član</th>
+                <th>Tip</th>
+                <th>Dužina (dana)</th>
+                <th>Datum početka</th>
+                <th>Datum isteka</th>
+                <th>Status</th>
+                <th>Akcije</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var clanarina in clanarine)
+            {
+                var clan = clanoviDict.ContainsKey(clanarina.ID_Clana)
+                ? clanoviDict[clanarina.ID_Clana]
+                : null;
+                var aktivna = clanarina.Datum_Isteka >= DateTime.Now && clanarina.Datum_Pocetka <= DateTime.Now;
+
+                <tr class="@(aktivna ? "" : "table-secondary")">
+                    <td>@clanarina.ID_Clanarine</td>
+                    <td>@(clan != null ? $"{clan.Ime} {clan.Prezime}" : $"ID: {clanarina.ID_Clana}")</td>
+                    <td>@clanarina.Tip</td>
+                    <td>@clanarina.Duzina</td>
+                    <td>@clanarina.Datum_Pocetka.ToString("dd.MM.yyyy")</td>
+                    <td>@clanarina.Datum_Isteka.ToString("dd.MM.yyyy")</td>
+                    <td>
+                        @if (aktivna)
+                        {
+                            <span class="badge bg-success">Aktivna</span>
+                        }
+                        else if (clanarina.Datum_Isteka < DateTime.Now)
+                        {
+                            <span class="badge bg-danger">Istekla</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Buduca</span>
+                        }
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" @onclick="() => IzmeniClanarinu(clanarina.ID_Clanarine)">
+                            <i class="bi bi-pencil-fill"></i> Izmeni
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => ObrisiClanarinu(clanarina.ID_Clanarine)">
+                            <i class="bi bi-trash-fill"></i> Obriši
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (!string.IsNullOrEmpty(poruka))
+{
+    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger") mt-3">
+        @poruka
+    </div>
+}
+
+@code {
+    private List<Clanarina> clanarine = new();
+    private Dictionary<int, Clan> clanoviDict = new();
+    private bool isLoading = true;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajClanarine();
+    }
+
+    private async Task UcitajClanarine()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            clanarine = ClanarinarBusiness.GetAll();
+            var clanovi = ClanBusiness.GetAll();
+            clanoviDict = clanovi.ToDictionary(c => c.ID_Clana);
+        });
+        isLoading = false;
+    }
+
+    private void DodajClanarinu()
+    {
+        NavigationManager.NavigateTo("/clanarine/dodaj");
+    }
+
+    private void IzmeniClanarinu(int id)
+    {
+        NavigationManager.NavigateTo($"/clanarine/izmeni/{id}");
+    }
+
+    private async Task PrikaziIstekle()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            clanarine = ClanarinarBusiness.GetIstekleClanarine();
+        });
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    private async Task ObrisiClanarinu(int id)
+    {
+        bool potvrda = await JSRuntime.InvokeAsync<bool>("confirm",
+            $"Da li ste sigurni da želite obrisati članarinu?");
+
+        if (!potvrda) return;
+
+        var result = ClanarinarBusiness.Delete(id);
+
+        if (result.Status)
+        {
+            poruka = result.Message;
+            porukaUspesna = true;
+            await UcitajClanarine();
+        }
+        else
+        {
+            poruka = result.Message;
+            porukaUspesna = false;
+        }
+
+        StateHasChanged();
+    }
+
+    [Inject]
+    private IJSRuntime JSRuntime { get; set; } = default!;
+}

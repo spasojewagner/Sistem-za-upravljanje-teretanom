@@ -1,0 +1,141 @@
+﻿@page "/zahtevi"
+@rendermode InteractiveServer
+@inject IZahtevZaUclanjenjeBusiness ZahtevBusiness
+@inject IRadnikBusiness RadnikBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Zahtevi za Učlanjenje - Teretana</PageTitle>
+
+<h3>Lista Zahteva za Učlanjenje</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="DodajZahtev">
+        <i class="bi bi-plus-circle"></i> Kreiraj Zahtev
+    </button>
+</div>
+
+@if (isLoading)
+{
+    <p><em>Učitavanje...</em></p>
+}
+else if (zahtevi == null || zahtevi.Count == 0)
+{
+    <div class="alert alert-info">Nema zahteva za učlanjenje.</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Radnik</th>
+                <th>Ime</th>
+                <th>Prezime</th>
+                <th>Email</th>
+                <th>Telefon</th>
+                <th>Datum rođenja</th>
+                <th>Datum upisa</th>
+                <th>Akcije</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var zahtev in zahtevi)
+            {
+                var radnik = radniciDict.ContainsKey(zahtev.ID_Radnika)
+                ? radniciDict[zahtev.ID_Radnika]
+                : null;
+
+                <tr>
+                    <td>@zahtev.ID_Zahteva</td>
+                    <td>@(radnik != null ? $"{radnik.Ime} {radnik.Prezime}" : $"ID: {zahtev.ID_Radnika}")</td>
+                    <td>@zahtev.Ime</td>
+                    <td>@zahtev.Prezime</td>
+                    <td>@zahtev.Email</td>
+                    <td>@zahtev.Telefon</td>
+                    <td>@zahtev.Datum_Rodjenja?.ToString("dd.MM.yyyy")</td>
+                    <td>@zahtev.Datum_Upisa.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" @onclick="() => IzmeniZahtev(zahtev.ID_Zahteva)">
+                            <i class="bi bi-pencil-fill"></i> Izmeni
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => ObrisiZahtev(zahtev.ID_Zahteva)">
+                            <i class="bi bi-trash-fill"></i> Obriši
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (!string.IsNullOrEmpty(poruka))
+{
+    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger") mt-3">
+        @poruka
+    </div>
+}
+
+@code {
+    private List<ZahtevZaUclanjenje> zahtevi = new();
+    private Dictionary<int, Radnik> radniciDict = new();
+    private bool isLoading = true;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajZahteve();
+    }
+
+    private async Task UcitajZahteve()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            zahtevi = ZahtevBusiness.GetAll();
+            var radnici = RadnikBusiness.GetAll();
+            radniciDict = radnici.ToDictionary(r => r.ID_Radnika);
+        });
+        isLoading = false;
+    }
+
+    private void DodajZahtev()
+    {
+        NavigationManager.NavigateTo("/zahtevi/dodaj");
+    }
+
+    private void IzmeniZahtev(int id)
+    {
+        NavigationManager.NavigateTo($"/zahtevi/izmeni/{id}");
+    }
+
+    private async Task ObrisiZahtev(int id)
+    {
+        var zahtev = zahtevi.FirstOrDefault(z => z.ID_Zahteva == id);
+        if (zahtev == null) return;
+
+        bool potvrda = await JSRuntime.InvokeAsync<bool>("confirm",
+            $"Da li ste sigurni da želite obrisati zahtev za {zahtev.Ime} {zahtev.Prezime}?");
+
+        if (!potvrda) return;
+
+        var result = ZahtevBusiness.Delete(id);
+
+        if (result.Status)
+        {
+            poruka = result.Message;
+            porukaUspesna = true;
+            await UcitajZahteve();
+        }
+        else
+        {
+            poruka = result.Message;
+            porukaUspesna = false;
+        }
+
+        StateHasChanged();
+    }
+
+    [Inject]
+    private IJSRuntime JSRuntime { get; set; } = default!;
+}

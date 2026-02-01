@@ -1,0 +1,101 @@
+﻿@page "/treneri/dodaj"
+@rendermode InteractiveServer
+@inject ITrenerBusiness TrenerBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Dodaj Trenera - Teretana</PageTitle>
+
+<h3>Dodaj Novog Trenera</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <EditForm Model="@trener" OnValidSubmit="DodajTreneraSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label class="form-label">Ime i Prezime *</label>
+                <InputText class="form-control" @bind-Value="trener.Ime_Prezime" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Specijalizacija</label>
+                <InputText class="form-control" @bind-Value="trener.Specijalizacija" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <InputText type="email" class="form-control" @bind-Value="trener.Email" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Telefon</label>
+                <InputText class="form-control" @bind-Value="trener.Telefon" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(poruka))
+            {
+                <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger")">
+                    @poruka
+                </div>
+            }
+
+            <div class="mb-3">
+                <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                    @if (isSubmitting)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2"></span>
+                    }
+                    Sačuvaj
+                </button>
+                <button type="button" class="btn btn-secondary ms-2" @onclick="Odustani">
+                    Odustani
+                </button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private Trener trener = new Trener();
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+    private bool isSubmitting = false;
+
+    private async Task DodajTreneraSubmit()
+    {
+        isSubmitting = true;
+        poruka = string.Empty;
+
+        await Task.Run(() =>
+        {
+            var result = TrenerBusiness.Add(trener);
+
+            if (result.Status)
+            {
+                poruka = result.Message;
+                porukaUspesna = true;
+            }
+            else
+            {
+                poruka = result.Message;
+                porukaUspesna = false;
+            }
+        });
+
+        isSubmitting = false;
+
+        if (porukaUspesna)
+        {
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo("/treneri");
+        }
+
+        StateHasChanged();
+    }
+
+    private void Odustani()
+    {
+        NavigationManager.NavigateTo("/treneri");
+    }
+}

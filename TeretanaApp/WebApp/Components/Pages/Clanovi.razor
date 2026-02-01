@@ -1,0 +1,131 @@
+﻿@page "/clanovi"
+@rendermode InteractiveServer
+@inject IClanBusiness ClanBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Članovi - Teretana</PageTitle>
+
+<h3>Lista Članova</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="DodajClana">
+        <i class="bi bi-plus-circle"></i> Dodaj Člana
+    </button>
+</div>
+
+@if (isLoading)
+{
+    <p><em>Učitavanje...</em></p>
+}
+else if (clanovi == null || clanovi.Count == 0)
+{
+    <div class="alert alert-info">Nema članova u bazi.</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Ime</th>
+                <th>Prezime</th>
+                <th>Email</th>
+                <th>Telefon</th>
+                <th>Datum rođenja</th>
+                <th>Adresa</th>
+                <th>Akcije</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var clan in clanovi)
+            {
+                <tr>
+                    <td>@clan.ID_Clana</td>
+                    <td>@clan.Ime</td>
+                    <td>@clan.Prezime</td>
+                    <td>@clan.Email</td>
+                    <td>@clan.Telefon</td>
+                    <td>@clan.Datum_rodjenja?.ToString("dd.MM.yyyy")</td>
+                    <td>@clan.Adresa</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" @onclick="() => IzmeniClana(clan.ID_Clana)">
+                            <i class="bi bi-pencil-fill"></i> Izmeni
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => ObrisiClana(clan.ID_Clana)">
+                            <i class="bi bi-trash-fill"></i> Obriši
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (!string.IsNullOrEmpty(poruka))
+{
+    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger") mt-3">
+        @poruka
+    </div>
+}
+
+@code {
+    private List<Clan> clanovi = new();
+    private bool isLoading = true;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajClanove();
+    }
+
+    private async Task UcitajClanove()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            clanovi = ClanBusiness.GetAll();
+        });
+        isLoading = false;
+    }
+
+    private void DodajClana()
+    {
+        NavigationManager.NavigateTo("/clanovi/dodaj");
+    }
+
+    private void IzmeniClana(int id)
+    {
+        NavigationManager.NavigateTo($"/clanovi/izmeni/{id}");
+    }
+
+    private async Task ObrisiClana(int id)
+    {
+        var clan = clanovi.FirstOrDefault(c => c.ID_Clana == id);
+        if (clan == null) return;
+
+        bool potvrda = await JSRuntime.InvokeAsync<bool>("confirm",
+            $"Da li ste sigurni da želite obrisati člana {clan.Ime} {clan.Prezime}?");
+
+        if (!potvrda) return;
+
+        var result = ClanBusiness.Delete(id);
+
+        if (result.Status)
+        {
+            poruka = result.Message;
+            porukaUspesna = true;
+            await UcitajClanove();
+        }
+        else
+        {
+            poruka = result.Message;
+            porukaUspesna = false;
+        }
+
+        StateHasChanged();
+    }
+
+    [Inject]
+    private IJSRuntime JSRuntime { get; set; } = default!;
+}

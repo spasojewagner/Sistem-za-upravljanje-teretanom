@@ -1,0 +1,139 @@
+﻿@page "/radnici/izmeni/{Id:int}"
+@rendermode InteractiveServer
+@inject IRadnikBusiness RadnikBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Izmeni Radnika - Teretana</PageTitle>
+
+<h3>Izmeni Radnika</h3>
+
+@if (isLoading)
+{
+    <p><em>Učitavanje...</em></p>
+}
+else if (radnik == null)
+{
+    <div class="alert alert-danger">Radnik sa ID @Id nije pronađen.</div>
+    <button class="btn btn-secondary" @onclick="VratiSeNazad">Nazad na listu</button>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <EditForm Model="@radnik" OnValidSubmit="IzmeniRadnikaSubmit">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label class="form-label">ID</label>
+                    <input type="text" class="form-control" value="@radnik.ID_Radnika" disabled />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Ime *</label>
+                    <InputText class="form-control" @bind-Value="radnik.Ime" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Prezime *</label>
+                    <InputText class="form-control" @bind-Value="radnik.Prezime" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <InputText type="email" class="form-control" @bind-Value="radnik.Email" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Telefon</label>
+                    <InputText class="form-control" @bind-Value="radnik.Telefon" />
+                </div>
+
+                @if (!string.IsNullOrEmpty(poruka))
+                {
+                    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger")">
+                        @poruka
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        Sačuvaj izmene
+                    </button>
+                    <button type="button" class="btn btn-secondary ms-2" @onclick="VratiSeNazad">
+                        Odustani
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Radnik? radnik;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+    private bool isSubmitting = false;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajRadnika();
+    }
+
+    private async Task UcitajRadnika()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            radnik = RadnikBusiness.Get(Id);
+        });
+        isLoading = false;
+    }
+
+    private async Task IzmeniRadnikaSubmit()
+    {
+        if (radnik == null) return;
+
+        isSubmitting = true;
+        poruka = string.Empty;
+
+        await Task.Run(() =>
+        {
+            var result = RadnikBusiness.Update(radnik);
+
+            if (result.Status)
+            {
+                poruka = result.Message;
+                porukaUspesna = true;
+            }
+            else
+            {
+                poruka = result.Message;
+                porukaUspesna = false;
+            }
+        });
+
+        isSubmitting = false;
+
+        if (porukaUspesna)
+        {
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo("/radnici");
+        }
+
+        StateHasChanged();
+    }
+
+    private void VratiSeNazad()
+    {
+        NavigationManager.NavigateTo("/radnici");
+    }
+}

@@ -1,0 +1,127 @@
+﻿@page "/treneri"
+@rendermode InteractiveServer
+@inject ITrenerBusiness TrenerBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Treneri - Teretana</PageTitle>
+
+<h3>Lista Trenera</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="DodajTrenera">
+        <i class="bi bi-plus-circle"></i> Dodaj Trenera
+    </button>
+</div>
+
+@if (isLoading)
+{
+    <p><em>Učitavanje...</em></p>
+}
+else if (treneri == null || treneri.Count == 0)
+{
+    <div class="alert alert-info">Nema trenera u bazi.</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Ime i Prezime</th>
+                <th>Specijalizacija</th>
+                <th>Telefon</th>
+                <th>Email</th>
+                <th>Akcije</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var trener in treneri)
+            {
+                <tr>
+                    <td>@trener.ID_Trainer</td>
+                    <td>@trener.Ime_Prezime</td>
+                    <td>@trener.Specijalizacija</td>
+                    <td>@trener.Telefon</td>
+                    <td>@trener.Email</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" @onclick="() => IzmeniTrenera(trener.ID_Trainer)">
+                            <i class="bi bi-pencil-fill"></i> Izmeni
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => ObrisiTrenera(trener.ID_Trainer)">
+                            <i class="bi bi-trash-fill"></i> Obriši
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (!string.IsNullOrEmpty(poruka))
+{
+    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger") mt-3">
+        @poruka
+    </div>
+}
+
+@code {
+    private List<Trener> treneri = new();
+    private bool isLoading = true;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajTrenere();
+    }
+
+    private async Task UcitajTrenere()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            treneri = TrenerBusiness.GetAll();
+        });
+        isLoading = false;
+    }
+
+    private void DodajTrenera()
+    {
+        NavigationManager.NavigateTo("/treneri/dodaj");
+    }
+
+    private void IzmeniTrenera(int id)
+    {
+        NavigationManager.NavigateTo($"/treneri/izmeni/{id}");
+    }
+
+    private async Task ObrisiTrenera(int id)
+    {
+        var trener = treneri.FirstOrDefault(t => t.ID_Trainer == id);
+        if (trener == null) return;
+
+        bool potvrda = await JSRuntime.InvokeAsync<bool>("confirm",
+            $"Da li ste sigurni da želite obrisati trenera {trener.Ime_Prezime}?");
+
+        if (!potvrda) return;
+
+        var result = TrenerBusiness.Delete(id);
+
+        if (result.Status)
+        {
+            poruka = result.Message;
+            porukaUspesna = true;
+            await UcitajTrenere();
+        }
+        else
+        {
+            poruka = result.Message;
+            porukaUspesna = false;
+        }
+
+        StateHasChanged();
+    }
+
+    [Inject]
+    private IJSRuntime JSRuntime { get; set; } = default!;
+}

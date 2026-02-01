@@ -1,0 +1,139 @@
+﻿@page "/treneri/izmeni/{Id:int}"
+@rendermode InteractiveServer
+@inject ITrenerBusiness TrenerBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Izmeni Trenera - Teretana</PageTitle>
+
+<h3>Izmeni Trenera</h3>
+
+@if (isLoading)
+{
+    <p><em>Učitavanje...</em></p>
+}
+else if (trener == null)
+{
+    <div class="alert alert-danger">Trener sa ID @Id nije pronađen.</div>
+    <button class="btn btn-secondary" @onclick="VratiSeNazad">Nazad na listu</button>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <EditForm Model="@trener" OnValidSubmit="IzmeniTreneraSubmit">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label class="form-label">ID</label>
+                    <input type="text" class="form-control" value="@trener.ID_Trainer" disabled />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Ime i Prezime *</label>
+                    <InputText class="form-control" @bind-Value="trener.Ime_Prezime" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Specijalizacija</label>
+                    <InputText class="form-control" @bind-Value="trener.Specijalizacija" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <InputText type="email" class="form-control" @bind-Value="trener.Email" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Telefon</label>
+                    <InputText class="form-control" @bind-Value="trener.Telefon" />
+                </div>
+
+                @if (!string.IsNullOrEmpty(poruka))
+                {
+                    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger")">
+                        @poruka
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        Sačuvaj izmene
+                    </button>
+                    <button type="button" class="btn btn-secondary ms-2" @onclick="VratiSeNazad">
+                        Odustani
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Trener? trener;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+    private bool isSubmitting = false;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajTrenera();
+    }
+
+    private async Task UcitajTrenera()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            trener = TrenerBusiness.Get(Id);
+        });
+        isLoading = false;
+    }
+
+    private async Task IzmeniTreneraSubmit()
+    {
+        if (trener == null) return;
+
+        isSubmitting = true;
+        poruka = string.Empty;
+
+        await Task.Run(() =>
+        {
+            var result = TrenerBusiness.Update(trener);
+
+            if (result.Status)
+            {
+                poruka = result.Message;
+                porukaUspesna = true;
+            }
+            else
+            {
+                poruka = result.Message;
+                porukaUspesna = false;
+            }
+        });
+
+        isSubmitting = false;
+
+        if (porukaUspesna)
+        {
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo("/treneri");
+        }
+
+        StateHasChanged();
+    }
+
+    private void VratiSeNazad()
+    {
+        NavigationManager.NavigateTo("/treneri");
+    }
+}

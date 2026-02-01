@@ -1,0 +1,127 @@
+﻿@page "/radnici"
+@rendermode InteractiveServer
+@inject IRadnikBusiness RadnikBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Radnici - Teretana</PageTitle>
+
+<h3>Lista Radnika</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="DodajRadnika">
+        <i class="bi bi-plus-circle"></i> Dodaj Radnika
+    </button>
+</div>
+
+@if (isLoading)
+{
+    <p><em>Učitavanje...</em></p>
+}
+else if (radnici == null || radnici.Count == 0)
+{
+    <div class="alert alert-info">Nema radnika u bazi.</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Ime</th>
+                <th>Prezime</th>
+                <th>Email</th>
+                <th>Telefon</th>
+                <th>Akcije</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var radnik in radnici)
+            {
+                <tr>
+                    <td>@radnik.ID_Radnika</td>
+                    <td>@radnik.Ime</td>
+                    <td>@radnik.Prezime</td>
+                    <td>@radnik.Email</td>
+                    <td>@radnik.Telefon</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" @onclick="() => IzmeniRadnika(radnik.ID_Radnika)">
+                            <i class="bi bi-pencil-fill"></i> Izmeni
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => ObrisiRadnika(radnik.ID_Radnika)">
+                            <i class="bi bi-trash-fill"></i> Obriši
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (!string.IsNullOrEmpty(poruka))
+{
+    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger") mt-3">
+        @poruka
+    </div>
+}
+
+@code {
+    private List<Radnik> radnici = new();
+    private bool isLoading = true;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajRadnike();
+    }
+
+    private async Task UcitajRadnike()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            radnici = RadnikBusiness.GetAll();
+        });
+        isLoading = false;
+    }
+
+    private void DodajRadnika()
+    {
+        NavigationManager.NavigateTo("/radnici/dodaj");
+    }
+
+    private void IzmeniRadnika(int id)
+    {
+        NavigationManager.NavigateTo($"/radnici/izmeni/{id}");
+    }
+
+    private async Task ObrisiRadnika(int id)
+    {
+        var radnik = radnici.FirstOrDefault(r => r.ID_Radnika == id);
+        if (radnik == null) return;
+
+        bool potvrda = await JSRuntime.InvokeAsync<bool>("confirm",
+            $"Da li ste sigurni da želite obrisati radnika {radnik.Ime} {radnik.Prezime}?");
+
+        if (!potvrda) return;
+
+        var result = RadnikBusiness.Delete(id);
+
+        if (result.Status)
+        {
+            poruka = result.Message;
+            porukaUspesna = true;
+            await UcitajRadnike();
+        }
+        else
+        {
+            poruka = result.Message;
+            porukaUspesna = false;
+        }
+
+        StateHasChanged();
+    }
+
+    [Inject]
+    private IJSRuntime JSRuntime { get; set; } = default!;
+}

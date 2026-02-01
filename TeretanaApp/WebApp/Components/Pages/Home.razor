@@ -1,0 +1,136 @@
+﻿@page "/"
+
+<PageTitle>Metoda Group</PageTitle>
+
+<div class="home-container">
+    <section class="hero">
+        <h1>Dobrodošli u <span>MetodaGroup</span></h1>
+        <p>
+            Vaše mesto za snagu, energiju i zdrav život.
+        </p>
+        <button class="primary-btn" @onclick="PrikaziPonudu">
+            Pogledaj ponudu
+        </button>
+    </section>
+
+    <section class="features">
+        <div class="feature-card">
+            <h3>🏋️ Moderna oprema</h3>
+            <p>
+                Najnovije sprave za kardio i trening snage.
+            </p>
+        </div>
+        <div class="feature-card">
+            <h3>👥 Profesionalni treneri</h3>
+            <p>
+                Licencirani treneri koji prate vaš napredak.
+            </p>
+        </div>
+        <div class="feature-card">
+            <h3>🕒 Fleksibilni termini</h3>
+            <p>
+                Radimo 24/7 – trenirajte kad vam odgovara.
+            </p>
+        </div>
+    </section>
+</div>
+
+@* MODAL ZA PONUDE *@
+@if (prikaziModal)
+{
+    <div class="modal-overlay" @onclick="ZatvoriPonudu">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <button class="close-btn" @onclick="ZatvoriPonudu">&times;</button>
+
+            <h2>Naše Ponude 💪</h2>
+
+            <div class="pricing-cards">
+                <div class="pricing-card">
+                    <div class="plan-header">
+                        <h3>Mesečna</h3>
+                        <p class="price">3.500 RSD</p>
+                    </div>
+                    <ul class="plan-features">
+                        <li>✅ Neograničen pristup</li>
+                        <li>✅ Sve grupe vežbi</li>
+                        <li>✅ Besplatan Wi-Fi</li>
+                        <li>✅ Garderober i tuš</li>
+                    </ul>
+                    <button class="select-btn">Izaberi</button>
+                </div>
+
+                <div class="pricing-card popular">
+                    <div class="badge">Najpopularnije</div>
+                    <div class="plan-header">
+                        <h3>Tromesečna</h3>
+                        <p class="price">9.000 RSD</p>
+                        <span class="discount">Ušteda 1.500 RSD</span>
+                    </div>
+                    <ul class="plan-features">
+                        <li>✅ Sve iz mesečne</li>
+                        <li>✅ 3 besplatna personalna</li>
+                        <li>✅ Plan ishrane</li>
+                        <li>✅ Merenje napretka</li>
+                    </ul>
+                    <button class="select-btn popular-btn">Izaberi</button>
+                </div>
+
+                <div class="pricing-card">
+                    <div class="plan-header">
+                        <h3>Godišnja</h3>
+                        <p class="price">30.000 RSD</p>
+                        <span class="discount">Ušteda 12.000 RSD</span>
+                    </div>
+                    <ul class="plan-features">
+                        <li>✅ Sve iz tromesečne</li>
+                        <li>✅ 12 besplatnih personalnih</li>
+                        <li>✅ Besplatna oprema (majica, boca)</li>
+                        <li>✅ Prioritetna podrška</li>
+                    </ul>
+                    <button class="select-btn">Izaberi</button>
+                </div>
+            </div>
+
+            <div class="additional-info">
+                <h3>Dodatne usluge</h3>
+                <div class="services">
+                    <div class="service-item">
+                        <span class="service-icon">🏃</span>
+                        <div>
+                            <strong>Personalni trening</strong>
+                            <p>1.500 RSD po terminu</p>
+                        </div>
+                    </div>
+                    <div class="service-item">
+                        <span class="service-icon">🥗</span>
+                        <div>
+                            <strong>Plan ishrane</strong>
+                            <p>3.000 RSD mesečno</p>
+                        </div>
+                    </div>
+                    <div class="service-item">
+                        <span class="service-icon">📊</span>
+                        <div>
+                            <strong>Analiza tela</strong>
+                            <p>1.000 RSD</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool prikaziModal = false;
+
+    private void PrikaziPonudu()
+    {
+        prikaziModal = true;
+    }
+
+    private void ZatvoriPonudu()
+    {
+        prikaziModal = false;
+    }
+}
