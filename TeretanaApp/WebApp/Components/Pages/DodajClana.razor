@@ -1,5 +1,9 @@
 ﻿@page "/clanovi/dodaj"
+@attribute [Authorize(Roles = "Admin,Radnik")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
 @inject IClanBusiness ClanBusiness
 @inject NavigationManager NavigationManager
 
@@ -80,7 +84,6 @@
         await Task.Run(() =>
         {
             var result = ClanBusiness.Add(clan);
-
             if (result.Status)
             {
                 poruka = result.Message;

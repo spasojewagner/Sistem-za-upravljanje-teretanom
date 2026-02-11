@@ -1,5 +1,9 @@
 ﻿@page "/radnici/dodaj"
+@attribute [Authorize(Roles = "Admin")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
 @inject IRadnikBusiness RadnikBusiness
 @inject NavigationManager NavigationManager
 
@@ -70,7 +74,6 @@
         await Task.Run(() =>
         {
             var result = RadnikBusiness.Add(radnik);
-
             if (result.Status)
             {
                 poruka = result.Message;

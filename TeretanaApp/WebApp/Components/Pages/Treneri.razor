@@ -1,7 +1,12 @@
 ﻿@page "/treneri"
+@attribute [Authorize(Roles = "Admin,Radnik")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
 @inject ITrenerBusiness TrenerBusiness
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
 
 <PageTitle>Treneri - Teretana</PageTitle>
 
@@ -15,7 +20,12 @@
 
 @if (isLoading)
 {
-    <p><em>Učitavanje...</em></p>
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Učitavanje...</span>
+        </div>
+        <p class="mt-2">Učitavanje...</p>
+    </div>
 }
 else if (treneri == null || treneri.Count == 0)
 {
@@ -23,7 +33,7 @@ else if (treneri == null || treneri.Count == 0)
 }
 else
 {
-    <table class="table table-striped">
+    <table class="table table-striped table-hover">
         <thead>
             <tr>
                 <th>ID</th>
@@ -44,7 +54,7 @@ else
                     <td>@trener.Telefon</td>
                     <td>@trener.Email</td>
                     <td>
-                        <button class="btn btn-sm btn-warning" @onclick="() => IzmeniTrenera(trener.ID_Trainer)">
+                        <button class="btn btn-sm btn-warning me-1" @onclick="() => IzmeniTrenera(trener.ID_Trainer)">
                             <i class="bi bi-pencil-fill"></i> Izmeni
                         </button>
                         <button class="btn btn-sm btn-danger" @onclick="() => ObrisiTrenera(trener.ID_Trainer)">
@@ -121,7 +131,4 @@ else
 
         StateHasChanged();
     }
-
-    [Inject]
-    private IJSRuntime JSRuntime { get; set; } = default!;
 }

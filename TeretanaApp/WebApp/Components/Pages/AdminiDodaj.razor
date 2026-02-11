@@ -1,0 +1,173 @@
+﻿@page "/admini/dodaj"
+@attribute [Authorize(Roles = "Admin")]
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using DAL.Abstract
+@inject IKorisnikRepository KorisnikRepository
+@inject NavigationManager NavigationManager
+
+<PageTitle>Dodaj Administratora - Teretana</PageTitle>
+
+<h3>Dodaj Novog Administratora</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <EditForm Model="@korisnik" OnValidSubmit="DodajAdminaSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label class="form-label">Username *</label>
+                <InputText class="form-control" @bind-Value="korisnik.Username" placeholder="admin123" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Ime *</label>
+                <InputText class="form-control" @bind-Value="korisnik.FirstName" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Prezime *</label>
+                <InputText class="form-control" @bind-Value="korisnik.LastName" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Email *</label>
+                <InputText type="email" class="form-control" @bind-Value="korisnik.Email" placeholder="admin@teretana.com" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Password *</label>
+                <InputText type="password" class="form-control" @bind-Value="password" placeholder="Minimum 6 karaktera" />
+                <small class="form-text text-muted">Lozinka mora imati najmanje 6 karaktera</small>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Potvrdi Password *</label>
+                <InputText type="password" class="form-control" @bind-Value="confirmPassword" placeholder="Ponovite lozinku" />
+            </div>
+
+            <div class="mb-3 form-check">
+                <InputCheckbox class="form-check-input" @bind-Value="korisnik.Status" id="statusCheck" />
+                <label class="form-check-label" for="statusCheck">
+                    Aktivan nalog
+                </label>
+            </div>
+
+            @if (!string.IsNullOrEmpty(poruka))
+            {
+                <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger")">
+                    @poruka
+                </div>
+            }
+
+            <div class="mb-3">
+                <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                    @if (isSubmitting)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2"></span>
+                    }
+                    Sačuvaj
+                </button>
+                <button type="button" class="btn btn-secondary ms-2" @onclick="Odustani">
+                    Odustani
+                </button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private Korisnik korisnik = new Korisnik
+    {
+        ID_Role = 1, // Admin
+        Status = true,
+        CreatedDate = DateTime.UtcNow,
+        RefreshToken = "",
+        RefreshTokenExpiry = DateTime.UtcNow.AddDays(7),
+        RefID = null,
+        RefType = null
+    };
+    private string password = string.Empty;
+    private string confirmPassword = string.Empty;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+    private bool isSubmitting = false;
+
+    private async Task DodajAdminaSubmit()
+    {
+        isSubmitting = true;
+        poruka = string.Empty;
+
+        // Validacija
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
+        {
+            poruka = "Password mora imati najmanje 6 karaktera.";
+            porukaUspesna = false;
+            isSubmitting = false;
+            return;
+        }
+
+        if (password != confirmPassword)
+        {
+            poruka = "Passwordi se ne poklapaju.";
+            porukaUspesna = false;
+            isSubmitting = false;
+            return;
+        }
+
+        await Task.Run(() =>
+        {
+            // Proveri da li username već postoji
+            var postojeci = KorisnikRepository.GetByUsername(korisnik.Username);
+            if (postojeci != null && !string.IsNullOrEmpty(postojeci.Username))
+            {
+                poruka = "Username već postoji.";
+                porukaUspesna = false;
+                return;
+            }
+
+            // Proveri da li email već postoji
+            var postojeciEmail = KorisnikRepository.GetByEmail(korisnik.Email);
+            if (postojeciEmail != null && !string.IsNullOrEmpty(postojeciEmail.Email))
+            {
+                poruka = "Email već postoji.";
+                porukaUspesna = false;
+                return;
+            }
+
+            // Hash password
+            korisnik.PasswordHash = BCrypt.Net.BCrypt.HashPassword(password);
+
+            // Dodaj u bazu
+            var uspeh = KorisnikRepository.Add(korisnik);
+
+            if (uspeh)
+            {
+                poruka = "Administrator uspešno kreiran.";
+                porukaUspesna = true;
+            }
+            else
+            {
+                poruka = "Greška prilikom kreiranja administratora.";
+                porukaUspesna = false;
+            }
+        });
+
+        isSubmitting = false;
+
+        if (porukaUspesna)
+        {
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo("/admini");
+        }
+
+        StateHasChanged();
+    }
+
+    private void Odustani()
+    {
+        NavigationManager.NavigateTo("/admini");
+    }
+}

@@ -1,0 +1,130 @@
+﻿@page "/login"
+@using Entities.DTOs
+@using BusinessLayer.Abstract
+@using Microsoft.AspNetCore.Components.Authorization
+@using WebApp.Authentication
+@inject IAuthService AuthService
+@inject ILocalStorageService LocalStorage
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Login - Teretana</PageTitle>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <h2>🏋️ Dobrodošli nazad!</h2>
+            <p>Prijavite se na vaš nalog</p>
+        </div>
+
+        <EditForm Model="loginModel" OnValidSubmit="HandleLogin" FormName="loginForm">
+            <DataAnnotationsValidator />
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger" role="alert">
+                    <span class="bi bi-exclamation-triangle-fill me-2"></span>
+                    @errorMessage
+                </div>
+            }
+
+            <div class="form-group mb-3">
+                <label for="username" class="form-label">
+                    <span class="bi bi-person-fill me-2"></span>Username
+                </label>
+                <InputText @bind-Value="loginModel.Username"
+                           class="form-control"
+                           id="username"
+                           placeholder="Unesite username" />
+                <ValidationMessage For="@(() => loginModel.Username)" />
+            </div>
+
+            <div class="form-group mb-3">
+                <label for="password" class="form-label">
+                    <span class="bi bi-lock-fill me-2"></span>Password
+                </label>
+                <InputText @bind-Value="loginModel.Password"
+                           type="password"
+                           class="form-control"
+                           id="password"
+                           placeholder="Unesite password" />
+                <ValidationMessage For="@(() => loginModel.Password)" />
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mb-3" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    <span>Prijava u toku...</span>
+                }
+                else
+                {
+                    <span class="bi bi-box-arrow-in-right me-2"></span>
+                    <span>Prijavi se</span>
+                }
+            </button>
+        </EditForm>
+
+        <div class="login-footer">
+            <p>Nemate nalog? <a href="/register">Registrujte se</a></p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginRequest loginModel = new();
+    private string errorMessage = string.Empty;
+    private bool isLoading = false;
+    private bool _isRendered = false;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _isRendered = true;
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        if (!_isRendered) return; // Čekaj da se renderuje
+
+        try
+        {
+            isLoading = true;
+            errorMessage = string.Empty;
+
+            // Pozovi AuthService.Login
+            var response = AuthService.Login(loginModel);
+
+            if (response == null)
+            {
+                errorMessage = "Pogrešan username ili password!";
+                return;
+            }
+
+            // Sačuvaj token u localStorage
+            await LocalStorage.SetItemAsync("authToken", response.AccessToken);
+            await LocalStorage.SetItemAsync("refreshToken", response.RefreshToken);
+            await LocalStorage.SetItemAsync("username", response.Username);
+            await LocalStorage.SetItemAsync("userRole", response.Role);
+
+            // Obavesti AuthenticationStateProvider o promeni
+            if (AuthStateProvider is CustomAuthenticationStateProvider customProvider)
+            {
+                await customProvider.InitializeAsync();
+            }
+
+            // Redirektuj na home page
+            NavigationManager.NavigateTo("/", true);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Greška prilikom prijave: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

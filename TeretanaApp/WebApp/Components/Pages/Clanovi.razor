@@ -1,29 +1,65 @@
 ﻿@page "/clanovi"
+@attribute [Authorize(Roles = "Admin,Radnik,Trener")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@using Entities
+@using BusinessLayer.Abstract
 @inject IClanBusiness ClanBusiness
+@inject ITrenerClanBusiness TrenerClanBusiness
 @inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JSRuntime
 
 <PageTitle>Članovi - Teretana</PageTitle>
 
-<h3>Lista Članova</h3>
+<h3>
+    @if (userRole == "Trener")
+    {
+        <text>Moji Članovi</text>
+    }
+    else
+    {
+        <text>Lista Članova</text>
+    }
+</h3>
 
-<div class="mb-3">
-    <button class="btn btn-primary" @onclick="DodajClana">
-        <i class="bi bi-plus-circle"></i> Dodaj Člana
-    </button>
-</div>
+@* DUGME DODAJ - SAMO ZA ADMIN I RADNIK *@
+@if (userRole == "Admin" || userRole == "Radnik")
+{
+    <div class="mb-3">
+        <button class="btn btn-primary" @onclick="DodajClana">
+            <i class="bi bi-plus-circle"></i> Dodaj Člana
+        </button>
+    </div>
+}
 
 @if (isLoading)
 {
-    <p><em>Učitavanje...</em></p>
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Učitavanje...</span>
+        </div>
+        <p class="mt-2">Učitavanje...</p>
+    </div>
 }
 else if (clanovi == null || clanovi.Count == 0)
 {
-    <div class="alert alert-info">Nema članova u bazi.</div>
+    <div class="alert alert-info">
+        @if (userRole == "Trener")
+        {
+            <text>Nemate dodeljene članove.</text>
+        }
+        else
+        {
+            <text>Nema članova u bazi.</text>
+        }
+    </div>
 }
 else
 {
-    <table class="table table-striped">
+    <table class="table table-striped table-hover">
         <thead>
             <tr>
                 <th>ID</th>
@@ -33,7 +69,10 @@ else
                 <th>Telefon</th>
                 <th>Datum rođenja</th>
                 <th>Adresa</th>
-                <th>Akcije</th>
+                @if (userRole == "Admin" || userRole == "Radnik")
+                {
+                    <th>Akcije</th>
+                }
             </tr>
         </thead>
         <tbody>
@@ -47,18 +86,29 @@ else
                     <td>@clan.Telefon</td>
                     <td>@clan.Datum_rodjenja?.ToString("dd.MM.yyyy")</td>
                     <td>@clan.Adresa</td>
-                    <td>
-                        <button class="btn btn-sm btn-warning" @onclick="() => IzmeniClana(clan.ID_Clana)">
-                            <i class="bi bi-pencil-fill"></i> Izmeni
-                        </button>
-                        <button class="btn btn-sm btn-danger" @onclick="() => ObrisiClana(clan.ID_Clana)">
-                            <i class="bi bi-trash-fill"></i> Obriši
-                        </button>
-                    </td>
+                    @if (userRole == "Admin" || userRole == "Radnik")
+                    {
+                        <td>
+                            <button class="btn btn-sm btn-warning me-1" @onclick="() => IzmeniClana(clan.ID_Clana)">
+                                <i class="bi bi-pencil-fill"></i> Izmeni
+                            </button>
+                            <button class="btn btn-sm btn-danger" @onclick="() => ObrisiClana(clan.ID_Clana)">
+                                <i class="bi bi-trash-fill"></i> Obriši
+                            </button>
+                        </td>
+                    }
                 </tr>
             }
         </tbody>
     </table>
+
+    @* INFO ZA TRENERA *@
+    @if (userRole == "Trener")
+    {
+        <div class="alert alert-info mt-3">
+            <strong>ℹ️ Info:</strong> Prikazano je <strong>@clanovi.Count</strong> članova koje trenirate.
+        </div>
+    }
 }
 
 @if (!string.IsNullOrEmpty(poruka))
@@ -73,9 +123,23 @@ else
     private bool isLoading = true;
     private string poruka = string.Empty;
     private bool porukaUspesna = false;
+    private string userRole = string.Empty;
+    private int currentUserId = 0;
 
     protected override async Task OnInitializedAsync()
     {
+        // Dohvati ulogu i RefID korisnika
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        userRole = user.FindFirst(c => c.Type == ClaimTypes.Role)?.Value ?? "";
+
+        // Dohvati RefID (ID iz TRENER/RADNIK tabele)
+        var refIdClaim = user.FindFirst(c => c.Type == "RefID");
+        if (refIdClaim != null && int.TryParse(refIdClaim.Value, out int refId))
+        {
+            currentUserId = refId;
+        }
+
         await UcitajClanove();
     }
 
@@ -84,7 +148,16 @@ else
         isLoading = true;
         await Task.Run(() =>
         {
-            clanovi = ClanBusiness.GetAll();
+            if (userRole == "Admin" || userRole == "Radnik")
+            {
+                // Admin i Radnik vide SVE članove
+                clanovi = ClanBusiness.GetAll();
+            }
+            else if (userRole == "Trener")
+            {
+                // Trener vidi SAMO svoje članove
+                clanovi = TrenerClanBusiness.GetClanoviByIdTrenera(currentUserId);
+            }
         });
         isLoading = false;
     }
@@ -125,7 +198,4 @@ else
 
         StateHasChanged();
     }
-
-    [Inject]
-    private IJSRuntime JSRuntime { get; set; } = default!;
 }

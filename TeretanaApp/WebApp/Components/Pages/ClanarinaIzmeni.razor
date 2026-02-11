@@ -1,0 +1,186 @@
+﻿@page "/clanarine/izmeni/{Id:int}"
+@attribute [Authorize(Roles = "Admin,Radnik")]
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
+@inject IClanarinarBusiness ClanarinarBusiness
+@inject IClanBusiness ClanBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Izmeni Članarinu - Teretana</PageTitle>
+
+<h3>Izmeni Članarinu</h3>
+
+@if (isLoading)
+{
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Učitavanje...</span>
+        </div>
+        <p class="mt-2">Učitavanje...</p>
+    </div>
+}
+else if (clanarina == null)
+{
+    <div class="alert alert-danger">Članarina sa ID @Id nije pronađena.</div>
+    <button class="btn btn-secondary" @onclick="VratiSeNazad">Nazad na listu</button>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <EditForm Model="@clanarina" OnValidSubmit="IzmeniClanarinuSubmit">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label class="form-label">ID</label>
+                    <input type="text" class="form-control" value="@clanarina.ID_Clanarine" disabled />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Član *</label>
+                    <InputSelect class="form-select" @bind-Value="clanarina.ID_Clana">
+                        <option value="0">-- Izaberite člana --</option>
+                        @foreach (var clan in clanovi)
+                        {
+                            <option value="@clan.ID_Clana">@clan.Ime @clan.Prezime</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Tip *</label>
+                    <InputSelect class="form-select" @bind-Value="clanarina.Tip">
+                        <option value="">-- Izaberite tip --</option>
+                        <option value="Dnevna">Dnevna</option>
+                        <option value="Nedeljana">Nedeljana</option>
+                        <option value="Mesečna">Mesečna</option>
+                        <option value="Tromesečna">Tromesečna</option>
+                        <option value="Godišnja">Godišnja</option>
+                    </InputSelect>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Dužina (dana) *</label>
+                    <InputNumber class="form-control" @bind-Value="clanarina.Duzina" @bind-Value:after="IzracunajDatumIsteka" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Datum početka *</label>
+                    <InputDate class="form-control" @bind-Value="clanarina.Datum_Pocetka" @bind-Value:after="IzracunajDatumIsteka" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Datum isteka *</label>
+                    <InputDate class="form-control" @bind-Value="clanarina.Datum_Isteka" />
+                    <small class="form-text text-muted">Automatski izračunato na osnovu dužine</small>
+                </div>
+
+                @if (!string.IsNullOrEmpty(poruka))
+                {
+                    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger")">
+                        @poruka
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        Sačuvaj izmene
+                    </button>
+                    <button type="button" class="btn btn-secondary ms-2" @onclick="VratiSeNazad">
+                        Odustani
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Clanarina? clanarina;
+    private List<Clan> clanovi = new();
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+    private bool isSubmitting = false;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajClanarinu();
+        await UcitajClanove();
+    }
+
+    private async Task UcitajClanarinu()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            clanarina = ClanarinarBusiness.Get(Id);
+        });
+        isLoading = false;
+    }
+
+    private async Task UcitajClanove()
+    {
+        await Task.Run(() =>
+        {
+            clanovi = ClanBusiness.GetAll();
+        });
+    }
+
+    private void IzracunajDatumIsteka()
+    {
+        if (clanarina != null && clanarina.Duzina > 0)
+        {
+            clanarina.Datum_Isteka = clanarina.Datum_Pocetka.AddDays(clanarina.Duzina);
+        }
+    }
+
+    private async Task IzmeniClanarinuSubmit()
+    {
+        if (clanarina == null) return;
+
+        isSubmitting = true;
+        poruka = string.Empty;
+
+        await Task.Run(() =>
+        {
+            var result = ClanarinarBusiness.Update(clanarina);
+
+            if (result.Status)
+            {
+                poruka = result.Message;
+                porukaUspesna = true;
+            }
+            else
+            {
+                poruka = result.Message;
+                porukaUspesna = false;
+            }
+        });
+
+        isSubmitting = false;
+
+        if (porukaUspesna)
+        {
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo("/clanarine");
+        }
+
+        StateHasChanged();
+    }
+
+    private void VratiSeNazad()
+    {
+        NavigationManager.NavigateTo("/clanarine");
+    }
+}

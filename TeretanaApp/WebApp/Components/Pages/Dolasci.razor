@@ -1,33 +1,83 @@
 ﻿@page "/dolasci"
+@attribute [Authorize(Roles = "Admin,Radnik,Trener")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@using Entities
+@using BusinessLayer.Abstract
 @inject IDolazakBusiness DolazakBusiness
 @inject IClanBusiness ClanBusiness
+@inject ITrenerClanBusiness TrenerClanBusiness
 @inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JSRuntime
 
 <PageTitle>Dolasci - Teretana</PageTitle>
 
-<h3>Evidencija Dolazaka</h3>
+<h3>
+    @if (userRole == "Trener")
+    {
+        <text>Dolasci Mojih Članova</text>
+    }
+    else
+    {
+        <text>Evidencija Dolazaka</text>
+    }
+</h3>
 
-<div class="mb-3">
-    <button class="btn btn-primary" @onclick="DodajDolazak">
-        <i class="bi bi-plus-circle"></i> Evidentiraj Dolazak
-    </button>
-    <button class="btn btn-info ms-2" @onclick="PrikaziDanasnje">
-        <i class="bi bi-calendar-day-fill"></i> Današnji dolasci (@brojDanasnjih)
-    </button>
-</div>
+@* DUGMAD - ADMIN I RADNIK *@
+@if (userRole == "Admin" || userRole == "Radnik")
+{
+    <div class="mb-3">
+        <button class="btn btn-primary" @onclick="DodajDolazak">
+            <i class="bi bi-plus-circle"></i> Evidentiraj Dolazak
+        </button>
+        <button class="btn btn-info ms-2" @onclick="PrikaziDanasnje">
+            <i class="bi bi-calendar-day-fill"></i> Današnji dolasci (@brojDanasnjih)
+        </button>
+        <button class="btn btn-secondary ms-2" @onclick="UcitajDolazke">
+            <i class="bi bi-arrow-clockwise"></i> Svi dolasci
+        </button>
+    </div>
+}
+else if (userRole == "Trener")
+{
+    <div class="mb-3">
+        <button class="btn btn-info" @onclick="PrikaziDanasnje">
+            <i class="bi bi-calendar-day-fill"></i> Današnji dolasci (@brojDanasnjih)
+        </button>
+        <button class="btn btn-secondary ms-2" @onclick="UcitajDolazke">
+            <i class="bi bi-arrow-clockwise"></i> Svi dolasci
+        </button>
+    </div>
+}
 
 @if (isLoading)
 {
-    <p><em>Učitavanje...</em></p>
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Učitavanje...</span>
+        </div>
+        <p class="mt-2">Učitavanje...</p>
+    </div>
 }
 else if (dolasci == null || dolasci.Count == 0)
 {
-    <div class="alert alert-info">Nema evidencije dolazaka.</div>
+    <div class="alert alert-info">
+        @if (userRole == "Trener")
+        {
+            <text>Nema evidencije dolazaka za vaše članove.</text>
+        }
+        else
+        {
+            <text>Nema evidencije dolazaka.</text>
+        }
+    </div>
 }
 else
 {
-    <table class="table table-striped">
+    <table class="table table-striped table-hover">
         <thead>
             <tr>
                 <th>ID</th>
@@ -35,7 +85,10 @@ else
                 <th>Datum</th>
                 <th>Vreme</th>
                 <th>QR Kod</th>
-                <th>Akcije</th>
+                @if (userRole == "Admin" || userRole == "Radnik")
+                {
+                    <th>Akcije</th>
+                }
             </tr>
         </thead>
         <tbody>
@@ -51,15 +104,26 @@ else
                     <td>@dolazak.Datum.ToString("dd.MM.yyyy")</td>
                     <td>@dolazak.Vreme.ToString(@"hh\:mm\:ss")</td>
                     <td>@dolazak.QR_kod</td>
-                    <td>
-                        <button class="btn btn-sm btn-danger" @onclick="() => ObrisiDolazak(dolazak.ID_Dolaska)">
-                            <i class="bi bi-trash-fill"></i> Obriši
-                        </button>
-                    </td>
+                    @if (userRole == "Admin" || userRole == "Radnik")
+                    {
+                        <td>
+                            <button class="btn btn-sm btn-danger" @onclick="() => ObrisiDolazak(dolazak.ID_Dolaska)">
+                                <i class="bi bi-trash-fill"></i> Obriši
+                            </button>
+                        </td>
+                    }
                 </tr>
             }
         </tbody>
     </table>
+
+    @* INFO ZA TRENERA *@
+    @if (userRole == "Trener")
+    {
+        <div class="alert alert-info mt-3">
+            <strong>ℹ️ Info:</strong> Prikazano je <strong>@dolasci.Count</strong> dolazaka vaših članova.
+        </div>
+    }
 }
 
 @if (!string.IsNullOrEmpty(poruka))
@@ -76,9 +140,23 @@ else
     private bool isLoading = true;
     private string poruka = string.Empty;
     private bool porukaUspesna = false;
+    private string userRole = string.Empty;
+    private int currentUserId = 0;
 
     protected override async Task OnInitializedAsync()
     {
+        // Dohvati ulogu i RefID korisnika
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        userRole = user.FindFirst(c => c.Type == ClaimTypes.Role)?.Value ?? "";
+
+        // Dohvati RefID (ID iz TRENER/RADNIK tabele)
+        var refIdClaim = user.FindFirst(c => c.Type == "RefID");
+        if (refIdClaim != null && int.TryParse(refIdClaim.Value, out int refId))
+        {
+            currentUserId = refId;
+        }
+
         await UcitajDolazke();
         await UcitajBrojDanasnjih();
     }
@@ -88,7 +166,22 @@ else
         isLoading = true;
         await Task.Run(() =>
         {
-            dolasci = DolazakBusiness.GetAll();
+            if (userRole == "Admin" || userRole == "Radnik")
+            {
+                // Admin i Radnik vide SVE dolaske
+                dolasci = DolazakBusiness.GetAll();
+            }
+            else if (userRole == "Trener")
+            {
+                // Trener vidi SAMO dolaske svojih članova
+                var mojiClanovi = TrenerClanBusiness.GetClanoviByIdTrenera(currentUserId);
+                var mojiClanoviIds = mojiClanovi.Select(c => c.ID_Clana).ToList();
+                dolasci = DolazakBusiness.GetAll()
+                    .Where(d => mojiClanoviIds.Contains(d.ID_Clana))
+                    .ToList();
+            }
+
+            // Učitaj sve članove za prikaz imena
             var clanovi = ClanBusiness.GetAll();
             clanoviDict = clanovi.ToDictionary(c => c.ID_Clana);
         });
@@ -99,7 +192,19 @@ else
     {
         await Task.Run(() =>
         {
-            brojDanasnjih = DolazakBusiness.GetBrojDolazakaZaDanas();
+            if (userRole == "Admin" || userRole == "Radnik")
+            {
+                // Admin i Radnik - svi današnji dolasci
+                brojDanasnjih = DolazakBusiness.GetBrojDolazakaZaDanas();
+            }
+            else if (userRole == "Trener")
+            {
+                // Trener - samo današnji dolasci njegovih članova
+                var mojiClanovi = TrenerClanBusiness.GetClanoviByIdTrenera(currentUserId);
+                var mojiClanoviIds = mojiClanovi.Select(c => c.ID_Clana).ToList();
+                var danasnjiDolasci = DolazakBusiness.GetByDatum(DateTime.Now);
+                brojDanasnjih = danasnjiDolasci.Count(d => mojiClanoviIds.Contains(d.ID_Clana));
+            }
         });
     }
 
@@ -108,7 +213,20 @@ else
         isLoading = true;
         await Task.Run(() =>
         {
-            dolasci = DolazakBusiness.GetByDatum(DateTime.Now);
+            if (userRole == "Admin" || userRole == "Radnik")
+            {
+                // Admin i Radnik - svi današnji dolasci
+                dolasci = DolazakBusiness.GetByDatum(DateTime.Now);
+            }
+            else if (userRole == "Trener")
+            {
+                // Trener - samo današnji dolasci njegovih članova
+                var mojiClanovi = TrenerClanBusiness.GetClanoviByIdTrenera(currentUserId);
+                var mojiClanoviIds = mojiClanovi.Select(c => c.ID_Clana).ToList();
+                dolasci = DolazakBusiness.GetByDatum(DateTime.Now)
+                    .Where(d => mojiClanoviIds.Contains(d.ID_Clana))
+                    .ToList();
+            }
         });
         isLoading = false;
         StateHasChanged();
@@ -143,7 +261,4 @@ else
 
         StateHasChanged();
     }
-
-    [Inject]
-    private IJSRuntime JSRuntime { get; set; } = default!;
 }

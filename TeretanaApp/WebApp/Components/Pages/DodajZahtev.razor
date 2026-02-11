@@ -1,5 +1,9 @@
 ﻿@page "/zahtevi/dodaj"
+@attribute [Authorize(Roles = "Admin,Radnik")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
 @inject IZahtevZaUclanjenjeBusiness ZahtevBusiness
 @inject IRadnikBusiness RadnikBusiness
 @inject NavigationManager NavigationManager

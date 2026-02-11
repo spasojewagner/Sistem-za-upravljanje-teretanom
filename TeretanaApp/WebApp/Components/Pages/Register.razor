@@ -1,0 +1,191 @@
+﻿@page "/register"
+@using Entities.DTOs
+@using BusinessLayer.Abstract
+@using Microsoft.AspNetCore.Components.Authorization
+@using WebApp.Authentication
+@inject IAuthService AuthService
+@inject ILocalStorageService LocalStorage
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Registracija - Teretana</PageTitle>
+
+<div class="register-container">
+    <div class="register-card">
+        <div class="register-header">
+            <h2>🏋️ Kreirajte nalog</h2>
+            <p>Popunite formu da se registrujete</p>
+        </div>
+
+        <EditForm Model="registerModel" OnValidSubmit="HandleRegister" FormName="registerForm">
+            <DataAnnotationsValidator />
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger" role="alert">
+                    <span class="bi bi-exclamation-triangle-fill me-2"></span>
+                    @errorMessage
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <div class="alert alert-success" role="alert">
+                    <span class="bi bi-check-circle-fill me-2"></span>
+                    @successMessage
+                </div>
+            }
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="firstName" class="form-label">
+                        <span class="bi bi-person-fill me-2"></span>Ime
+                    </label>
+                    <InputText @bind-Value="registerModel.FirstName"
+                               class="form-control"
+                               id="firstName"
+                               placeholder="Unesite ime" />
+                    <ValidationMessage For="@(() => registerModel.FirstName)" />
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="lastName" class="form-label">
+                        <span class="bi bi-person-fill me-2"></span>Prezime
+                    </label>
+                    <InputText @bind-Value="registerModel.LastName"
+                               class="form-control"
+                               id="lastName"
+                               placeholder="Unesite prezime" />
+                    <ValidationMessage For="@(() => registerModel.LastName)" />
+                </div>
+            </div>
+
+            <div class="form-group mb-3">
+                <label for="username" class="form-label">
+                    <span class="bi bi-at me-2"></span>Username
+                </label>
+                <InputText @bind-Value="registerModel.Username"
+                           class="form-control"
+                           id="username"
+                           placeholder="Izaberite username" />
+                <ValidationMessage For="@(() => registerModel.Username)" />
+            </div>
+
+            <div class="form-group mb-3">
+                <label for="email" class="form-label">
+                    <span class="bi bi-envelope-fill me-2"></span>Email
+                </label>
+                <InputText @bind-Value="registerModel.Email"
+                           type="email"
+                           class="form-control"
+                           id="email"
+                           placeholder="primer@email.com" />
+                <ValidationMessage For="@(() => registerModel.Email)" />
+            </div>
+
+            <div class="form-group mb-3">
+                <label for="password" class="form-label">
+                    <span class="bi bi-lock-fill me-2"></span>Password
+                </label>
+                <InputText @bind-Value="registerModel.Password"
+                           type="password"
+                           class="form-control"
+                           id="password"
+                           placeholder="Minimum 6 karaktera" />
+                <ValidationMessage For="@(() => registerModel.Password)" />
+            </div>
+
+            <div class="form-group mb-3">
+                <label for="confirmPassword" class="form-label">
+                    <span class="bi bi-lock-fill me-2"></span>Potvrdi Password
+                </label>
+                <InputText @bind-Value="registerModel.ConfirmPassword"
+                           type="password"
+                           class="form-control"
+                           id="confirmPassword"
+                           placeholder="Ponovite password" />
+                <ValidationMessage For="@(() => registerModel.ConfirmPassword)" />
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mb-3" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    <span>Registracija u toku...</span>
+                }
+                else
+                {
+                    <span class="bi bi-person-plus-fill me-2"></span>
+                    <span>Registruj se</span>
+                }
+            </button>
+        </EditForm>
+
+        <div class="register-footer">
+            <p>Već imate nalog? <a href="/login">Prijavite se</a></p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RegisterRequest registerModel = new();
+    private string errorMessage = string.Empty;
+    private string successMessage = string.Empty;
+    private bool isLoading = false;
+    private bool _isRendered = false;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _isRendered = true;
+        }
+    }
+
+    private async Task HandleRegister()
+    {
+        if (!_isRendered) return; // Čekaj da se renderuje
+
+        try
+        {
+            isLoading = true;
+            errorMessage = string.Empty;
+            successMessage = string.Empty;
+
+            // Pozovi AuthService.Register
+            var response = AuthService.Register(registerModel);
+
+            if (response == null)
+            {
+                errorMessage = "Greška prilikom registracije! Username ili email već postoje.";
+                return;
+            }
+
+            // Automatska prijava nakon registracije
+            await LocalStorage.SetItemAsync("authToken", response.AccessToken);
+            await LocalStorage.SetItemAsync("refreshToken", response.RefreshToken);
+            await LocalStorage.SetItemAsync("username", response.Username);
+            await LocalStorage.SetItemAsync("userRole", response.Role);
+
+            // Obavesti AuthenticationStateProvider
+            if (AuthStateProvider is CustomAuthenticationStateProvider customProvider)
+            {
+                await customProvider.InitializeAsync();
+            }
+
+            successMessage = "Uspešna registracija! Preusmeravamo vas...";
+
+            // Sačekaj 2 sekunde pa redirektuj
+            await Task.Delay(2000);
+            NavigationManager.NavigateTo("/", true);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Greška: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

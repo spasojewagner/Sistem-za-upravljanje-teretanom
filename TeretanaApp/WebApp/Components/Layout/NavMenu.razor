@@ -1,6 +1,25 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@implements IDisposable
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">Teretana App</a>
+
+        @if (isAuthenticated)
+        {
+            <div class="user-info">
+                <span class="text-white me-3">👤 @username (@userRole)</span>
+                <button class="btn btn-sm btn-outline-light d-flex align-items-center justify-content-center"
+                        @onclick="Logout"
+                        style="min-width: 90px;">
+                    <span class="bi bi-box-arrow-right me-1"></span>
+                    <span>Logout</span>
+                </button>
+            </div>
+        }
     </div>
 </div>
 
@@ -8,46 +27,197 @@
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
     <nav class="flex-column">
+
+        @* POČETNA - SVI *@
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
                 <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Početna
             </NavLink>
         </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="clanovi">
-                <span class="bi bi-people-fill" aria-hidden="true"></span> Članovi
-            </NavLink>
-        </div>
+        @if (!isAuthenticated)
+        {
+            
+            @*              NE-ULOGOVANI KORISNICI                      *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="login">
+                    <span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> Login
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="register">
+                    <span class="bi bi-person-plus-fill" aria-hidden="true"></span> Register
+                </NavLink>
+            </div>
+        }
+        else if (userRole == "Admin")
+        {
+            @*                   ADMIN - PUN PRISTUP                    *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="clanovi">
+                    <span class="bi bi-people-fill" aria-hidden="true"></span> Članovi
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="treneri">
+                    <span class="bi bi-person-badge-fill" aria-hidden="true"></span> Treneri
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="clanarine">
+                    <span class="bi bi-card-list" aria-hidden="true"></span> Članarine
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="dolasci">
+                    <span class="bi bi-calendar-check-fill" aria-hidden="true"></span> Dolasci
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="radnici">
+                    <span class="bi bi-briefcase-fill" aria-hidden="true"></span> Radnici
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="zahtevi">
+                    <span class="bi bi-file-earmark-text-fill" aria-hidden="true"></span> Zahtevi
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admini">
+                    <span class="bi bi-shield-fill-check" aria-hidden="true"></span> Administratori
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="korisnici">
+                    <span class="bi bi-person-gear-fill" aria-hidden="true"></span> Korisnici
+                </NavLink>
+            </div>
+        }
+        else if (userRole == "Radnik")
+        {
+            @*         RADNIK - BEZ RADNIKA I KORISNIKA                *@       
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="clanovi">
+                    <span class="bi bi-people-fill" aria-hidden="true"></span> Članovi
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="treneri">
+                    <span class="bi bi-person-badge-fill" aria-hidden="true"></span> Treneri
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="clanarine">
+                    <span class="bi bi-card-list" aria-hidden="true"></span> Članarine
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="dolasci">
+                    <span class="bi bi-calendar-check-fill" aria-hidden="true"></span> Dolasci
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="zahtevi">
+                    <span class="bi bi-file-earmark-text-fill" aria-hidden="true"></span> Zahtevi
+                </NavLink>
+            </div>
+        }
+        else if (userRole == "Trener")
+        {
+            @*          TRENER - SAMO SVOJE ČLANOVE (READ-ONLY)        *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="clanovi">
+                    <span class="bi bi-people-fill" aria-hidden="true"></span> Moji Članovi
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="clanarine">
+                    <span class="bi bi-card-list" aria-hidden="true"></span> Moje Članarine
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="dolasci">
+                    <span class="bi bi-calendar-check-fill" aria-hidden="true"></span> Moji Dolasci
+                </NavLink>
+            </div>
+        }
+        else if (userRole == "Clan")
+        {
+            @*              ČLAN - SAMO LIČNI PODACI                    *@
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="moj-profil">
+                    <span class="bi bi-person-fill" aria-hidden="true"></span> Moj Profil
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="moja-clanarina">
+                    <span class="bi bi-card-list" aria-hidden="true"></span> Moja Članarina
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="moji-dolasci-clan">
+                    <span class="bi bi-calendar-check-fill" aria-hidden="true"></span> Moji Dolasci
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="moj-trener">
+                    <span class="bi bi-person-badge-fill" aria-hidden="true"></span> Moj Trener
+                </NavLink>
+            </div>
+        }
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="treneri">
-                <span class="bi bi-person-badge-fill" aria-hidden="true"></span> Treneri
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="clanarine">
-                <span class="bi bi-card-list" aria-hidden="true"></span> Članarine
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="dolasci">
-                <span class="bi bi-calendar-check-fill" aria-hidden="true"></span> Dolasci
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="radnici">
-                <span class="bi bi-briefcase-fill" aria-hidden="true"></span> Radnici
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="zahtevi">
-                <span class="bi bi-file-earmark-text-fill" aria-hidden="true"></span> Zahtevi
-            </NavLink>
-        </div>
     </nav>
 </div>
+
+@code {
+    private bool isAuthenticated = false;
+    private string username = string.Empty;
+    private string userRole = string.Empty;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Inicijalizuj AuthenticationStateProvider NAKON što se JavaScript učita
+            if (AuthenticationStateProvider is WebApp.Authentication.CustomAuthenticationStateProvider customProvider)
+            {
+                await customProvider.InitializeAsync();
+            }
+
+            await UpdateAuthState();
+            StateHasChanged(); // Osveži UI
+        }
+    }
+
+    private async Task UpdateAuthState()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        isAuthenticated = user.Identity?.IsAuthenticated ?? false;
+
+        if (isAuthenticated)
+        {
+            username = user.Identity?.Name ?? "Unknown";
+            userRole = user.FindFirst(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value ?? "Guest";
+        }
+    }
+
+    private async Task Logout()
+    {
+        // Obriši token iz localStorage
+        await LocalStorage.RemoveItemAsync("authToken");
+        await LocalStorage.RemoveItemAsync("refreshToken");
+        await LocalStorage.RemoveItemAsync("username");
+        await LocalStorage.RemoveItemAsync("userRole");
+
+        // Redirektuj na login
+        NavigationManager.NavigateTo("/login", true);
+    }
+
+    public void Dispose()
+    {
+        // Ocistimo ako treba
+    }
+}

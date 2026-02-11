@@ -1,4 +1,4 @@
-.page {
+﻿.page {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -6,47 +6,85 @@
 
 main {
     flex: 1;
+    position: relative;
+    z-index: 1;
 }
 
 .sidebar {
     background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);
+    position: relative;
+    z-index: 500;
 }
+
+/* =========================
+   TOP ROW
+========================= */
 
 .top-row {
-    background-color: #f7f7f7;
-    border-bottom: 1px solid #d6d5d5;
-    justify-content: flex-end;
-    height: 3.5rem;
+    min-height: 3.5rem;
+    background-color: rgba(0,0,0,0.4);
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    padding-right: 1rem;
+    position: relative;
+    z-index: 1000;
 }
 
-    .top-row ::deep a, .top-row ::deep .btn-link {
-        white-space: nowrap;
-        margin-left: 1.5rem;
-        text-decoration: none;
+    .top-row .container-fluid {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding-right: 1.5rem;
     }
 
-    .top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
-        text-decoration: underline;
-    }
+.navbar-brand {
+    font-size: 1.1rem;
+    white-space: nowrap;
+}
 
-    .top-row ::deep a:first-child {
+/* =========================
+   USER INFO (VERTIKALNO)
+========================= */
+
+.user-info {
+    display: flex;
+    flex-direction: column; /* 🔥 USERNAME I DUGME JEDNO ISPOD DRUGOG */
+    align-items: flex-end; /* ostaje desno */
+    gap: 0.3rem;
+    white-space: nowrap;
+    position: relative;
+    z-index: 1002;
+}
+
+    .user-info span {
+        font-size: 0.85rem;
+        color: white;
+        max-width: 200px;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
-@media (max-width: 640.98px) {
-    .top-row {
-        justify-content: space-between;
+    .user-info .btn {
+        padding: 0.45rem 0.9rem;
+        font-size: 0.8rem;
+        min-width: 90px;
+        transition: all 0.3s ease;
     }
 
-    .top-row ::deep a, .top-row ::deep .btn-link {
-        margin-left: 0;
-    }
-}
+        .user-info .btn:hover {
+            background-color: rgba(255, 255, 255, 0.3) !important;
+            border-color: rgba(255, 255, 255, 0.5) !important;
+            transform: scale(1.05);
+        }
+
+/* =========================
+   SIDEBAR (Desktop)
+========================= */
 
 @media (min-width: 641px) {
+
     .page {
         flex-direction: row;
     }
@@ -58,23 +96,94 @@ main {
         top: 0;
     }
 
-    .top-row {
-        position: sticky;
-        top: 0;
-        z-index: 1;
+    .nav-scrollable {
+        display: block;
+        height: calc(100vh - 3.5rem);
+        overflow-y: auto;
     }
 
-    .top-row.auth ::deep a:first-child {
-        flex: 1;
-        text-align: right;
-        width: 0;
-    }
-
-    .top-row, article {
-        padding-left: 2rem !important;
-        padding-right: 1.5rem !important;
+    .navbar-toggler {
+        display: none;
     }
 }
+
+/* =========================
+   MOBILE
+========================= */
+
+@media (max-width: 768px) {
+
+    .user-info span {
+        font-size: 0.75rem;
+        max-width: 140px;
+    }
+
+    .user-info .btn {
+        padding: 0.35rem 0.7rem;
+        font-size: 0.75rem;
+        min-width: 75px;
+    }
+}
+
+@media (max-width: 640px) {
+
+    .user-info span {
+        display: none;
+    }
+
+    .user-info {
+        gap: 0.2rem;
+    }
+
+        .user-info .btn {
+            padding: 0.3rem 0.6rem;
+            font-size: 0.7rem;
+            min-width: 70px;
+        }
+}
+
+/* =========================
+   NAV ITEMS
+========================= */
+
+.nav-item {
+    font-size: 0.9rem;
+    padding-bottom: 0.5rem;
+}
+
+    .nav-item:first-of-type {
+        padding-top: 1rem;
+    }
+
+    .nav-item:last-of-type {
+        padding-bottom: 1rem;
+    }
+
+    .nav-item ::deep .nav-link {
+        color: #d7d7d7;
+        background: none;
+        border: none;
+        border-radius: 4px;
+        height: 3rem;
+        display: flex;
+        align-items: center;
+        line-height: 3rem;
+        width: 100%;
+    }
+
+    .nav-item ::deep a.active {
+        background-color: rgba(255,255,255,0.37);
+        color: white;
+    }
+
+    .nav-item ::deep .nav-link:hover {
+        background-color: rgba(255,255,255,0.1);
+        color: white;
+    }
+
+/* =========================
+   ERROR UI
+========================= */
 
 #blazor-error-ui {
     color-scheme: light only;
@@ -87,7 +196,7 @@ main {
     padding: 0.6rem 1.25rem 0.7rem 1.25rem;
     position: fixed;
     width: 100%;
-    z-index: 1000;
+    z-index: 2000;
 }
 
     #blazor-error-ui .dismiss {

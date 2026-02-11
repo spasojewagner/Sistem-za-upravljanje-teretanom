@@ -1,0 +1,166 @@
+﻿@page "/admini/izmeni/{Id:int}"
+@attribute [Authorize(Roles = "Admin")]
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using DAL.Abstract
+@inject IKorisnikRepository KorisnikRepository
+@inject NavigationManager NavigationManager
+
+<PageTitle>Izmeni Administratora - Teretana</PageTitle>
+
+<h3>Izmeni Administratora</h3>
+
+@if (isLoading)
+{
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Učitavanje...</span>
+        </div>
+        <p class="mt-2">Učitavanje...</p>
+    </div>
+}
+else if (korisnik == null)
+{
+    <div class="alert alert-danger">Administrator sa ID @Id nije pronađen.</div>
+    <button class="btn btn-secondary" @onclick="VratiSeNazad">Nazad na listu</button>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <EditForm Model="@korisnik" OnValidSubmit="IzmeniAdminaSubmit">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label class="form-label">ID</label>
+                    <input type="text" class="form-control" value="@korisnik.ID_Korisnika" disabled />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Username *</label>
+                    <InputText class="form-control" @bind-Value="korisnik.Username" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Ime *</label>
+                    <InputText class="form-control" @bind-Value="korisnik.FirstName" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Prezime *</label>
+                    <InputText class="form-control" @bind-Value="korisnik.LastName" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email *</label>
+                    <InputText type="email" class="form-control" @bind-Value="korisnik.Email" />
+                </div>
+
+                <div class="mb-3 form-check">
+                    <InputCheckbox class="form-check-input" @bind-Value="korisnik.Status" id="statusCheck" />
+                    <label class="form-check-label" for="statusCheck">
+                        Aktivan nalog
+                    </label>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Nova lozinka (opciono)</label>
+                    <InputText type="password" class="form-control" @bind-Value="newPassword" placeholder="Ostavi prazno ako ne menjaš" />
+                    <small class="form-text text-muted">Minimum 6 karaktera ili ostavi prazno</small>
+                </div>
+
+                @if (!string.IsNullOrEmpty(poruka))
+                {
+                    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger")">
+                        @poruka
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        Sačuvaj izmene
+                    </button>
+                    <button type="button" class="btn btn-secondary ms-2" @onclick="VratiSeNazad">
+                        Odustani
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Korisnik? korisnik;
+    private string newPassword = string.Empty;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+    private bool isSubmitting = false;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajAdmina();
+    }
+
+    private async Task UcitajAdmina()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            korisnik = KorisnikRepository.Get(Id);
+        });
+        isLoading = false;
+    }
+
+    private async Task IzmeniAdminaSubmit()
+    {
+        if (korisnik == null) return;
+
+        isSubmitting = true;
+        poruka = string.Empty;
+
+        await Task.Run(() =>
+        {
+            // Ako je uneta nova lozinka, promeni je
+            if (!string.IsNullOrWhiteSpace(newPassword))
+            {
+                if (newPassword.Length < 6)
+                {
+                    poruka = "Lozinka mora imati najmanje 6 karaktera.";
+                    porukaUspesna = false;
+                    return;
+                }
+                korisnik.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+            }
+
+            // Ažuriraj korisnika
+            KorisnikRepository.Update(korisnik);
+            poruka = "Administrator uspešno ažuriran.";
+            porukaUspesna = true;
+        });
+
+        isSubmitting = false;
+
+        if (porukaUspesna)
+        {
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo("/admini");
+        }
+
+        StateHasChanged();
+    }
+
+    private void VratiSeNazad()
+    {
+        NavigationManager.NavigateTo("/admini");
+    }
+}

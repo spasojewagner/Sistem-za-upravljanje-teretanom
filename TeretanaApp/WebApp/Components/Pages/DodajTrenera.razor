@@ -1,5 +1,9 @@
 ﻿@page "/treneri/dodaj"
+@attribute [Authorize(Roles = "Admin,Radnik")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
 @inject ITrenerBusiness TrenerBusiness
 @inject NavigationManager NavigationManager
 
@@ -70,7 +74,6 @@
         await Task.Run(() =>
         {
             var result = TrenerBusiness.Add(trener);
-
             if (result.Status)
             {
                 poruka = result.Message;

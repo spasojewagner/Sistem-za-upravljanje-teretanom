@@ -1,0 +1,143 @@
+﻿@page "/admini"
+@attribute [Authorize(Roles = "Admin")]
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using DAL.Abstract
+@inject IKorisnikRepository KorisnikRepository
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Administratori - Teretana</PageTitle>
+
+<h3>Upravljanje Administratorima</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="DodajAdmina">
+        <i class="bi bi-plus-circle"></i> Dodaj Administratora
+    </button>
+</div>
+
+@if (isLoading)
+{
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Učitavanje...</span>
+        </div>
+        <p class="mt-2">Učitavanje...</p>
+    </div>
+}
+else if (admini == null || admini.Count == 0)
+{
+    <div class="alert alert-info">Nema administratora u sistemu.</div>
+}
+else
+{
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Ime</th>
+                <th>Prezime</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th>Kreiran</th>
+                <th>Akcije</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var admin in admini)
+            {
+                <tr>
+                    <td>@admin.ID_Korisnika</td>
+                    <td>@admin.Username</td>
+                    <td>@admin.FirstName</td>
+                    <td>@admin.LastName</td>
+                    <td>@admin.Email</td>
+                    <td>
+                        @if (admin.Status)
+                        {
+                            <span class="badge bg-success">Aktivan</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Neaktivan</span>
+                        }
+                    </td>
+                    <td>@admin.CreatedDate.ToString("dd.MM.yyyy")</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" @onclick="() => IzmeniAdmina(admin.ID_Korisnika)">
+                            <i class="bi bi-pencil-fill"></i> Izmeni
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => ObrisiAdmina(admin.ID_Korisnika)">
+                            <i class="bi bi-trash-fill"></i> Obriši
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (!string.IsNullOrEmpty(poruka))
+{
+    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger") mt-3">
+        @poruka
+    </div>
+}
+
+@code {
+    private List<Korisnik> admini = new();
+    private bool isLoading = true;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajAdmine();
+    }
+
+    private async Task UcitajAdmine()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            // Dohvati sve korisnike sa ulogom Admin (ID_Role = 1)
+            var sviKorisnici = KorisnikRepository.GetAll();
+            admini = sviKorisnici.Where(k => k.ID_Role == 1).ToList();
+        });
+        isLoading = false;
+    }
+
+    private void DodajAdmina()
+    {
+        NavigationManager.NavigateTo("/admini/dodaj");
+    }
+
+    private void IzmeniAdmina(int id)
+    {
+        NavigationManager.NavigateTo($"/admini/izmeni/{id}");
+    }
+
+    private async Task ObrisiAdmina(int id)
+    {
+        var admin = admini.FirstOrDefault(a => a.ID_Korisnika == id);
+        if (admin == null) return;
+
+        bool potvrda = await JSRuntime.InvokeAsync<bool>("confirm",
+            $"Da li ste sigurni da želite obrisati administratora {admin.Username}?");
+
+        if (!potvrda) return;
+
+        await Task.Run(() =>
+        {
+            KorisnikRepository.Delete(id);
+        });
+
+        poruka = $"Administrator {admin.Username} je uspešno obrisan.";
+        porukaUspesna = true;
+        await UcitajAdmine();
+        StateHasChanged();
+    }
+}

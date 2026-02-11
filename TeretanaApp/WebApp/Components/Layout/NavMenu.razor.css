@@ -1,4 +1,4 @@
-.navbar-toggler {
+﻿.navbar-toggler {
     appearance: none;
     cursor: pointer;
     width: 3.5rem;
@@ -9,19 +9,130 @@
     right: 1rem;
     border: 1px solid rgba(255, 255, 255, 0.1);
     background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") no-repeat center/1.75rem rgba(255, 255, 255, 0.1);
+    z-index: 1001;
 }
 
-.navbar-toggler:checked {
-    background-color: rgba(255, 255, 255, 0.5);
-}
+    .navbar-toggler:checked {
+        background-color: rgba(255, 255, 255, 0.5);
+    }
 
 .top-row {
     min-height: 3.5rem;
     background-color: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 1rem;
+    position: relative;
+    z-index: 1000; /* KLJUČNA LINIJA - top-row iznad main content-a */
 }
+
+    .top-row .container-fluid {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding-right: 4.5rem;
+    }
 
 .navbar-brand {
     font-size: 1.1rem;
+    white-space: nowrap;
+}
+
+/* USER INFO STILOVI */
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+    white-space: nowrap;
+    position: relative;
+    z-index: 1002; /* user-info iznad svega */
+}
+
+    .user-info span {
+        font-size: 0.9rem;
+        color: white;
+        display: inline-block;
+        max-width: 200px; /* Ograniči širinu username-a */
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .user-info .btn {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        min-width: 90px;
+        transition: all 0.3s ease;
+        white-space: nowrap;
+        flex-shrink: 0; /* Dugme se ne sme smanjivati */
+    }
+
+        .user-info .btn:hover {
+            background-color: rgba(255, 255, 255, 0.3) !important;
+            border-color: rgba(255, 255, 255, 0.5) !important;
+            transform: scale(1.05);
+        }
+
+/* Responsive - srednji ekrani */
+@media (max-width: 768px) {
+    .user-info span {
+        font-size: 0.8rem;
+        max-width: 120px;
+    }
+
+    .user-info .btn {
+        padding: 0.4rem 0.75rem;
+        font-size: 0.8rem;
+        min-width: 75px;
+    }
+
+    .top-row .container-fluid {
+        padding-right: 5rem;
+    }
+}
+
+/* Responsive - mali ekrani */
+@media (max-width: 640px) {
+    .user-info span {
+        display: none;
+    }
+
+    .user-info {
+        gap: 0;
+    }
+
+        .user-info .btn {
+            padding: 0.375rem 0.65rem;
+            font-size: 0.75rem;
+            min-width: 70px;
+        }
+
+    .top-row .container-fluid {
+        padding-right: 4.5rem;
+    }
+}
+
+/* Responsive - vrlo mali ekrani */
+@media (max-width: 480px) {
+    .navbar-brand {
+        font-size: 0.95rem;
+    }
+
+    .user-info .btn {
+        padding: 0.3rem 0.5rem;
+        font-size: 0.7rem;
+        min-width: 60px;
+    }
+
+        .user-info .btn .bi {
+            margin-right: 0.25rem;
+        }
+
+    .top-row .container-fluid {
+        padding-right: 4rem;
+    }
 }
 
 .bi {
@@ -71,15 +182,15 @@
         width: 100%;
     }
 
-.nav-item ::deep a.active {
-    background-color: rgba(255,255,255,0.37);
-    color: white;
-}
+    .nav-item ::deep a.active {
+        background-color: rgba(255,255,255,0.37);
+        color: white;
+    }
 
-.nav-item ::deep .nav-link:hover {
-    background-color: rgba(255,255,255,0.1);
-    color: white;
-}
+    .nav-item ::deep .nav-link:hover {
+        background-color: rgba(255,255,255,0.1);
+        color: white;
+    }
 
 .nav-scrollable {
     display: none;
@@ -95,11 +206,12 @@
     }
 
     .nav-scrollable {
-        /* Never collapse the sidebar for wide screens */
         display: block;
-
-        /* Allow sidebar to scroll for tall menus */
         height: calc(100vh - 3.5rem);
         overflow-y: auto;
+    }
+
+    .top-row .container-fluid {
+        padding-right: 1.5rem;
     }
 }

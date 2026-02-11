@@ -1,5 +1,9 @@
 ﻿@page "/dolasci/dodaj"
+@attribute [Authorize(Roles = "Admin,Radnik")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
 @inject IDolazakBusiness DolazakBusiness
 @inject IClanBusiness ClanBusiness
 @inject IClanarinarBusiness ClanarinarBusiness

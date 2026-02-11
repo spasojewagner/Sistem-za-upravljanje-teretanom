@@ -1,0 +1,180 @@
+﻿@page "/zahtevi/izmeni/{Id:int}"
+@attribute [Authorize(Roles = "Admin,Radnik")]
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
+@inject IZahtevZaUclanjenjeBusiness ZahtevBusiness
+@inject IRadnikBusiness RadnikBusiness
+@inject NavigationManager NavigationManager
+
+<PageTitle>Izmeni Zahtev - Teretana</PageTitle>
+
+<h3>Izmeni Zahtev za Učlanjenje</h3>
+
+@if (isLoading)
+{
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Učitavanje...</span>
+        </div>
+        <p class="mt-2">Učitavanje...</p>
+    </div>
+}
+else if (zahtev == null)
+{
+    <div class="alert alert-danger">Zahtev sa ID @Id nije pronađen.</div>
+    <button class="btn btn-secondary" @onclick="VratiSeNazad">Nazad na listu</button>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <EditForm Model="@zahtev" OnValidSubmit="IzmeniZahtevSubmit">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label class="form-label">ID</label>
+                    <input type="text" class="form-control" value="@zahtev.ID_Zahteva" disabled />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Radnik *</label>
+                    <InputSelect class="form-select" @bind-Value="zahtev.ID_Radnika">
+                        <option value="0">-- Izaberite radnika --</option>
+                        @foreach (var radnik in radnici)
+                        {
+                            <option value="@radnik.ID_Radnika">@radnik.Ime @radnik.Prezime</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Ime *</label>
+                    <InputText class="form-control" @bind-Value="zahtev.Ime" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Prezime *</label>
+                    <InputText class="form-control" @bind-Value="zahtev.Prezime" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <InputText type="email" class="form-control" @bind-Value="zahtev.Email" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Telefon</label>
+                    <InputText class="form-control" @bind-Value="zahtev.Telefon" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Datum rođenja</label>
+                    <InputDate class="form-control" @bind-Value="zahtev.Datum_Rodjenja" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Datum upisa</label>
+                    <input type="text" class="form-control" value="@zahtev.Datum_Upisa.ToString("dd.MM.yyyy HH:mm")" disabled />
+                </div>
+
+                @if (!string.IsNullOrEmpty(poruka))
+                {
+                    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger")">
+                        @poruka
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        Sačuvaj izmene
+                    </button>
+                    <button type="button" class="btn btn-secondary ms-2" @onclick="VratiSeNazad">
+                        Odustani
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private ZahtevZaUclanjenje? zahtev;
+    private List<Radnik> radnici = new();
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+    private bool isSubmitting = false;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajZahtev();
+        await UcitajRadnike();
+    }
+
+    private async Task UcitajZahtev()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            zahtev = ZahtevBusiness.Get(Id);
+        });
+        isLoading = false;
+    }
+
+    private async Task UcitajRadnike()
+    {
+        await Task.Run(() =>
+        {
+            radnici = RadnikBusiness.GetAll();
+        });
+    }
+
+    private async Task IzmeniZahtevSubmit()
+    {
+        if (zahtev == null) return;
+
+        isSubmitting = true;
+        poruka = string.Empty;
+
+        await Task.Run(() =>
+        {
+            var result = ZahtevBusiness.Update(zahtev);
+
+            if (result.Status)
+            {
+                poruka = result.Message;
+                porukaUspesna = true;
+            }
+            else
+            {
+                poruka = result.Message;
+                porukaUspesna = false;
+            }
+        });
+
+        isSubmitting = false;
+
+        if (porukaUspesna)
+        {
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo("/zahtevi");
+        }
+
+        StateHasChanged();
+    }
+
+    private void VratiSeNazad()
+    {
+        NavigationManager.NavigateTo("/zahtevi");
+    }
+}

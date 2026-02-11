@@ -1,0 +1,207 @@
+-- Kreiranje baze podataka
+IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = 'TeretanaDB')
+BEGIN
+    CREATE DATABASE TeretanaDB;
+END
+GO
+
+USE TeretanaDB;
+GO
+
+-- ====================================
+-- BRISANJE POSTOJEĆIH TABELA (ako postoje)
+-- ====================================
+IF OBJECT_ID('dbo.TRENER_CLAN', 'U') IS NOT NULL DROP TABLE [dbo].[TRENER_CLAN];
+IF OBJECT_ID('dbo.DOLAZAK', 'U') IS NOT NULL DROP TABLE [dbo].[DOLAZAK];
+IF OBJECT_ID('dbo.ZAHTEV_ZA_UCLANJENJE', 'U') IS NOT NULL DROP TABLE [dbo].[ZAHTEV_ZA_UCLANJENJE];
+IF OBJECT_ID('dbo.CLANARINA', 'U') IS NOT NULL DROP TABLE [dbo].[CLANARINA];
+IF OBJECT_ID('dbo.KORISNIK', 'U') IS NOT NULL DROP TABLE [dbo].[KORISNIK];
+IF OBJECT_ID('dbo.ROLE', 'U') IS NOT NULL DROP TABLE [dbo].[ROLE];
+IF OBJECT_ID('dbo.CLAN', 'U') IS NOT NULL DROP TABLE [dbo].[CLAN];
+IF OBJECT_ID('dbo.RADNIK', 'U') IS NOT NULL DROP TABLE [dbo].[RADNIK];
+IF OBJECT_ID('dbo.TRENER', 'U') IS NOT NULL DROP TABLE [dbo].[TRENER];
+GO
+
+-- ====================================
+-- KREIRANJE TABELA
+-- ====================================
+
+-- Tabela TRENER
+CREATE TABLE [dbo].[TRENER] (
+    [ID_Trainer] INT IDENTITY(1,1) NOT NULL,
+    [Ime_Prezime] NVARCHAR(100) NOT NULL,
+    [Specijalizacija] NVARCHAR(100) NULL,
+    [Telefon] NVARCHAR(20) NULL,
+    [Email] NVARCHAR(100) NULL,
+    PRIMARY KEY CLUSTERED ([ID_Trainer] ASC)
+);
+
+-- Tabela CLAN
+CREATE TABLE [dbo].[CLAN] (
+    [ID_Clana] INT IDENTITY(1,1) NOT NULL,
+    [Ime] NVARCHAR(50) NOT NULL,
+    [Prezime] NVARCHAR(50) NOT NULL,
+    [Email] NVARCHAR(100) NULL,
+    [Telefon] NVARCHAR(20) NULL,
+    [Datum_rodjenja] DATE NULL,
+    [Adresa] NVARCHAR(200) NULL,
+    PRIMARY KEY CLUSTERED ([ID_Clana] ASC)
+);
+
+-- Tabela CLANARINA
+CREATE TABLE [dbo].[CLANARINA] (
+    [ID_Clanarine] INT IDENTITY(1,1) NOT NULL,
+    [ID_Clana] INT NOT NULL,
+    [Duzina] INT NOT NULL,
+    [Tip] NVARCHAR(50) NOT NULL,
+    [Datum_Pocetka] DATE NOT NULL,
+    [Datum_Isteka] DATE NOT NULL,
+    PRIMARY KEY CLUSTERED ([ID_Clanarine] ASC),
+    FOREIGN KEY ([ID_Clana]) REFERENCES [dbo].[CLAN]([ID_Clana])
+);
+
+-- Tabela RADNIK
+CREATE TABLE [dbo].[RADNIK] (
+    [ID_Radnika] INT IDENTITY(1,1) NOT NULL,
+    [Ime] NVARCHAR(50) NOT NULL,
+    [Prezime] NVARCHAR(50) NOT NULL,
+    [Email] NVARCHAR(100) NULL,
+    [Telefon] NVARCHAR(20) NULL,
+    PRIMARY KEY CLUSTERED ([ID_Radnika] ASC)
+);
+
+-- Tabela DOLAZAK
+CREATE TABLE [dbo].[DOLAZAK] (
+    [ID_Dolaska] INT IDENTITY(1,1) NOT NULL,
+    [ID_Clana] INT NOT NULL,
+    [ID_Clanarine] INT NOT NULL,
+    [Datum] DATE NOT NULL,
+    [Vreme] TIME NOT NULL,
+    [QR_kod] NVARCHAR(200) NULL,
+    PRIMARY KEY CLUSTERED ([ID_Dolaska] ASC),
+    FOREIGN KEY ([ID_Clana]) REFERENCES [dbo].[CLAN]([ID_Clana]),
+    FOREIGN KEY ([ID_Clanarine]) REFERENCES [dbo].[CLANARINA]([ID_Clanarine])
+);
+
+-- Tabela ZAHTEV_ZA_UCLANJENJE
+CREATE TABLE [dbo].[ZAHTEV_ZA_UCLANJENJE] (
+    [ID_Zahteva] INT IDENTITY(1,1) NOT NULL,
+    [ID_Radnika] INT NOT NULL,
+    [Ime] NVARCHAR(50) NOT NULL,
+    [Prezime] NVARCHAR(50) NOT NULL,
+    [Datum_Rodjenja] DATE NULL,
+    [Email] NVARCHAR(100) NULL,
+    [Telefon] NVARCHAR(20) NULL,
+    [Datum_Upisa] DATETIME DEFAULT GETDATE() NOT NULL,
+    PRIMARY KEY CLUSTERED ([ID_Zahteva] ASC),
+    FOREIGN KEY ([ID_Radnika]) REFERENCES [dbo].[RADNIK]([ID_Radnika])
+);
+
+-- Veza između TRENER i CLAN (Many-to-Many)
+CREATE TABLE [dbo].[TRENER_CLAN] (
+    [ID_Trainer] INT NOT NULL,
+    [ID_Clana] INT NOT NULL,
+    PRIMARY KEY ([ID_Trainer], [ID_Clana]),
+    FOREIGN KEY ([ID_Trainer]) REFERENCES [dbo].[TRENER]([ID_Trainer]),
+    FOREIGN KEY ([ID_Clana]) REFERENCES [dbo].[CLAN]([ID_Clana])
+);
+
+-- Tabela ROLE
+CREATE TABLE [dbo].[ROLE] (
+    [ID_Role] INT IDENTITY(1,1) NOT NULL,
+    [Naziv] NVARCHAR(MAX) NOT NULL,
+    PRIMARY KEY CLUSTERED ([ID_Role] ASC)
+);
+
+-- Tabela KORISNIK
+CREATE TABLE [dbo].[KORISNIK] (
+    [ID_Korisnika] INT IDENTITY(1,1) NOT NULL,
+    [FirstName] NVARCHAR(MAX) NOT NULL,
+    [LastName] NVARCHAR(MAX) NOT NULL,
+    [Email] NVARCHAR(MAX) NOT NULL,
+    [PasswordHash] NVARCHAR(MAX) NOT NULL,
+    [Status] BIT NOT NULL,
+    [CreatedDate] DATETIME DEFAULT GETDATE() NOT NULL,
+    [ID_Role] INT NOT NULL,
+    [Username] NVARCHAR(MAX) NOT NULL,
+    [RefreshToken] NVARCHAR(MAX) NOT NULL,
+    [RefreshTokenExpiry] DATETIME NOT NULL,
+    [RefID] INT NULL,
+    [RefType] NVARCHAR(20) NULL,
+    PRIMARY KEY CLUSTERED ([ID_Korisnika] ASC),
+    FOREIGN KEY ([ID_Role]) REFERENCES [dbo].[ROLE]([ID_Role])
+);
+
+GO
+
+-- ====================================
+-- TEST PODACI
+-- ====================================
+
+-- 1 Trener
+INSERT INTO TRENER (Ime_Prezime, Specijalizacija, Telefon, Email) VALUES
+('Marko Marković', 'Fitnes', '0601234567', 'marko.markovic@gym.com');
+
+-- 1 Radnik
+INSERT INTO RADNIK (Ime, Prezime, Email, Telefon) VALUES
+('Jovana', 'Jović', 'jovana.jovic@gym.com', '0609876543');
+
+-- 3 Člana
+INSERT INTO CLAN (Ime, Prezime, Email, Telefon, Datum_rodjenja, Adresa) VALUES
+('Stefan', 'Stefanović', 'stefan@email.com', '0601111111', '1995-05-15', 'Beograd, Kneza Miloša 10'),
+('Jelena', 'Jelenić', 'jelena@email.com', '0602222222', '1998-08-20', 'Novi Sad, Bulevar oslobođenja 20'),
+('Nikola', 'Nikolić', 'nikola@email.com', '0603333333', '1990-12-10', 'Niš, Kralja Milana 5');
+
+-- Članarine
+INSERT INTO CLANARINA (ID_Clana, Duzina, Tip, Datum_Pocetka, Datum_Isteka) VALUES
+(1, 30, 'Mesečna', '2026-02-01', '2026-03-03'),
+(2, 365, 'Godišnja', '2026-01-01', '2026-12-31'),
+(3, 90, 'Tromesečna', '2026-02-01', '2026-05-02');
+
+-- Dolasci
+INSERT INTO DOLAZAK (ID_Clana, ID_Clanarine, Datum, Vreme, QR_kod) VALUES
+(1, 1, '2026-02-10', '08:30:00', 'QR_001_20260210'),
+(1, 1, '2026-02-11', '09:00:00', 'QR_001_20260211'),
+(2, 2, '2026-02-10', '10:00:00', 'QR_002_20260210'),
+(3, 3, '2026-02-10', '07:30:00', 'QR_003_20260210');
+
+-- Veze između trenera i članova (Marko trenira Stefan i Nikolu)
+INSERT INTO TRENER_CLAN (ID_Trainer, ID_Clana) VALUES
+(1, 1), -- Marko → Stefan
+(1, 3); -- Marko → Nikola
+
+-- Zahtevi za učlanjenje
+INSERT INTO ZAHTEV_ZA_UCLANJENJE (ID_Radnika, Ime, Prezime, Datum_Rodjenja, Email, Telefon) VALUES
+(1, 'Aleksandar', 'Aleksić', '1992-03-15', 'aleksandar@email.com', '0604444444'),
+(1, 'Milica', 'Milićević', '1997-07-25', 'milica@email.com', '0605555555');
+
+-- Role
+INSERT INTO ROLE (Naziv) VALUES
+('Admin'),
+('Radnik'),
+('Trener');
+
+-- Korisnici (Lozinka za sve: "test123")
+-- ISPRAVAN Hash: $2a$11$38GUGUSmN458oAdFX4HnT.CU1x5SAZdisFybRk16q5sncAgh1PgpS
+INSERT INTO KORISNIK (FirstName, LastName, Email, PasswordHash, Status, ID_Role, Username, RefreshToken, RefreshTokenExpiry, RefID, RefType) VALUES
+-- 1. Admin
+('Admin', 'Administrator', 'admin@gym.com', '$2a$11$38GUGUSmN458oAdFX4HnT.CU1x5SAZdisFybRk16q5sncAgh1PgpS', 1, 1, 'admin', '', '2027-01-01', NULL, NULL),
+
+-- 2. Radnik: Jovana
+('Jovana', 'Jović', 'jovana.jovic@gym.com', '$2a$11$38GUGUSmN458oAdFX4HnT.CU1x5SAZdisFybRk16q5sncAgh1PgpS', 1, 2, 'jovana.jovic', '', '2027-01-01', 1, 'Radnik'),
+
+-- 3. Trener: Marko
+('Marko', 'Marković', 'marko.markovic@gym.com', '$2a$11$38GUGUSmN458oAdFX4HnT.CU1x5SAZdisFybRk16q5sncAgh1PgpS', 1, 3, 'marko.markovic', '', '2027-01-01', 1, 'Trener');
+
+GO
+
+-- ====================================
+-- VERIFIKACIJA
+-- ====================================
+PRINT 'Baza uspešno kreirana!';
+PRINT 'Korisnici:';
+SELECT Username, FirstName, LastName, r.Naziv AS Role FROM KORISNIK k
+JOIN ROLE r ON k.ID_Role = r.ID_Role;
+GO
+
+

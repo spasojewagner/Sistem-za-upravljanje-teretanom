@@ -1,43 +1,96 @@
 ﻿@page "/clanarine"
+@attribute [Authorize(Roles = "Admin,Radnik,Trener,Clan")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@using Entities
+@using BusinessLayer.Abstract
 @inject IClanarinarBusiness ClanarinarBusiness
 @inject IClanBusiness ClanBusiness
+@inject ITrenerClanBusiness TrenerClanBusiness
 @inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JSRuntime
 
 <PageTitle>Članarine - Teretana</PageTitle>
 
-<h3>Lista Članarina</h3>
+<h3>
+    @if (userRole == "Clan")
+    {
+        <text>Moja Članarina</text>
+    }
+    else if (userRole == "Trener")
+    {
+        <text>Članarine Mojih Članova</text>
+    }
+    else
+    {
+        <text>Lista Članarina</text>
+    }
+</h3>
 
-<div class="mb-3">
-    <button class="btn btn-primary" @onclick="DodajClanarinu">
-        <i class="bi bi-plus-circle"></i> Dodaj Članarinu
-    </button>
-    <button class="btn btn-warning ms-2" @onclick="PrikaziIstekle">
-        <i class="bi bi-exclamation-triangle-fill"></i> Istekle članarine
-    </button>
-</div>
+@* DUGMAD - SAMO ZA ADMIN I RADNIK *@
+@if (userRole == "Admin" || userRole == "Radnik")
+{
+    <div class="mb-3">
+        <button class="btn btn-primary" @onclick="DodajClanarinu">
+            <i class="bi bi-plus-circle"></i> Dodaj Članarinu
+        </button>
+        <button class="btn btn-warning ms-2" @onclick="PrikaziIstekle">
+            <i class="bi bi-exclamation-triangle-fill"></i> Istekle članarine
+        </button>
+        <button class="btn btn-secondary ms-2" @onclick="UcitajClanarine">
+            <i class="bi bi-arrow-clockwise"></i> Sve članarine
+        </button>
+    </div>
+}
 
 @if (isLoading)
 {
-    <p><em>Učitavanje...</em></p>
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Učitavanje...</span>
+        </div>
+        <p class="mt-2">Učitavanje...</p>
+    </div>
 }
 else if (clanarine == null || clanarine.Count == 0)
 {
-    <div class="alert alert-info">Nema članarina u bazi.</div>
+    <div class="alert alert-info">
+        @if (userRole == "Clan")
+        {
+            <text>Nemate aktivnu članarinu.</text>
+        }
+        else if (userRole == "Trener")
+        {
+            <text>Nema članarina za vaše članove.</text>
+        }
+        else
+        {
+            <text>Nema članarina u bazi.</text>
+        }
+    </div>
 }
 else
 {
-    <table class="table table-striped">
+    <table class="table table-striped table-hover">
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Član</th>
+                @if (userRole != "Clan")
+                {
+                    <th>Član</th>
+                }
                 <th>Tip</th>
                 <th>Dužina (dana)</th>
                 <th>Datum početka</th>
                 <th>Datum isteka</th>
                 <th>Status</th>
-                <th>Akcije</th>
+                @if (userRole == "Admin" || userRole == "Radnik")
+                {
+                    <th>Akcije</th>
+                }
             </tr>
         </thead>
         <tbody>
@@ -50,7 +103,10 @@ else
 
                 <tr class="@(aktivna ? "" : "table-secondary")">
                     <td>@clanarina.ID_Clanarine</td>
-                    <td>@(clan != null ? $"{clan.Ime} {clan.Prezime}" : $"ID: {clanarina.ID_Clana}")</td>
+                    @if (userRole != "Clan")
+                    {
+                        <td>@(clan != null ? $"{clan.Ime} {clan.Prezime}" : $"ID: {clanarina.ID_Clana}")</td>
+                    }
                     <td>@clanarina.Tip</td>
                     <td>@clanarina.Duzina</td>
                     <td>@clanarina.Datum_Pocetka.ToString("dd.MM.yyyy")</td>
@@ -66,21 +122,38 @@ else
                         }
                         else
                         {
-                            <span class="badge bg-secondary">Buduca</span>
+                            <span class="badge bg-secondary">Buduća</span>
                         }
                     </td>
-                    <td>
-                        <button class="btn btn-sm btn-warning" @onclick="() => IzmeniClanarinu(clanarina.ID_Clanarine)">
-                            <i class="bi bi-pencil-fill"></i> Izmeni
-                        </button>
-                        <button class="btn btn-sm btn-danger" @onclick="() => ObrisiClanarinu(clanarina.ID_Clanarine)">
-                            <i class="bi bi-trash-fill"></i> Obriši
-                        </button>
-                    </td>
+                    @if (userRole == "Admin" || userRole == "Radnik")
+                    {
+                        <td>
+                            <button class="btn btn-sm btn-warning me-1" @onclick="() => IzmeniClanarinu(clanarina.ID_Clanarine)">
+                                <i class="bi bi-pencil-fill"></i> Izmeni
+                            </button>
+                            <button class="btn btn-sm btn-danger" @onclick="() => ObrisiClanarinu(clanarina.ID_Clanarine)">
+                                <i class="bi bi-trash-fill"></i> Obriši
+                            </button>
+                        </td>
+                    }
                 </tr>
             }
         </tbody>
     </table>
+
+    @* INFO ZA ČLANA - BROJ PREOSTALIH DANA *@
+    @if (userRole == "Clan" && clanarine.Count > 0)
+    {
+        var aktivnaClanarina = clanarine.FirstOrDefault(c => c.Datum_Isteka >= DateTime.Now && c.Datum_Pocetka <= DateTime.Now);
+        if (aktivnaClanarina != null)
+        {
+            var preostaloDana = (aktivnaClanarina.Datum_Isteka - DateTime.Now).Days;
+            <div class="alert alert-info mt-3">
+                <strong>ℹ️ Info:</strong> Vaša članarina ističe za <strong>@preostaloDana dana</strong>
+                (@aktivnaClanarina.Datum_Isteka.ToString("dd.MM.yyyy")).
+            </div>
+        }
+    }
 }
 
 @if (!string.IsNullOrEmpty(poruka))
@@ -96,9 +169,23 @@ else
     private bool isLoading = true;
     private string poruka = string.Empty;
     private bool porukaUspesna = false;
+    private string userRole = string.Empty;
+    private int currentUserId = 0;
 
     protected override async Task OnInitializedAsync()
     {
+        // Dohvati ulogu i RefID korisnika
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        userRole = user.FindFirst(c => c.Type == ClaimTypes.Role)?.Value ?? "";
+
+        // VAŽNO: Koristi RefID, ne NameIdentifier!
+        var refIdClaim = user.FindFirst(c => c.Type == "RefID");
+        if (refIdClaim != null && int.TryParse(refIdClaim.Value, out int refId))
+        {
+            currentUserId = refId;  // ← Sada je RefID iz TRENER/RADNIK tabele!
+        }
+
         await UcitajClanarine();
     }
 
@@ -107,7 +194,29 @@ else
         isLoading = true;
         await Task.Run(() =>
         {
-            clanarine = ClanarinarBusiness.GetAll();
+            if (userRole == "Admin" || userRole == "Radnik")
+            {
+                // Admin i Radnik vide SVE članarine
+                clanarine = ClanarinarBusiness.GetAll();
+            }
+            else if (userRole == "Trener")
+            {
+                // Trener vidi samo članarine svojih članova
+                var mojiClanovi = TrenerClanBusiness.GetClanoviByIdTrenera(currentUserId);
+                var mojiClanoviIds = mojiClanovi.Select(c => c.ID_Clana).ToList();
+                clanarine = ClanarinarBusiness.GetAll()
+                    .Where(cl => mojiClanoviIds.Contains(cl.ID_Clana))
+                    .ToList();
+            }
+            else if (userRole == "Clan")
+            {
+                // Član vidi samo svoje članarine
+                clanarine = ClanarinarBusiness.GetAll()
+                    .Where(cl => cl.ID_Clana == currentUserId)
+                    .ToList();
+            }
+
+            // Učitaj sve članove za prikaz imena
             var clanovi = ClanBusiness.GetAll();
             clanoviDict = clanovi.ToDictionary(c => c.ID_Clana);
         });
@@ -129,7 +238,18 @@ else
         isLoading = true;
         await Task.Run(() =>
         {
-            clanarine = ClanarinarBusiness.GetIstekleClanarine();
+            if (userRole == "Admin" || userRole == "Radnik")
+            {
+                clanarine = ClanarinarBusiness.GetIstekleClanarine();
+            }
+            else if (userRole == "Trener")
+            {
+                var mojiClanovi = TrenerClanBusiness.GetClanoviByIdTrenera(currentUserId);
+                var mojiClanoviIds = mojiClanovi.Select(c => c.ID_Clana).ToList();
+                clanarine = ClanarinarBusiness.GetIstekleClanarine()
+                    .Where(cl => mojiClanoviIds.Contains(cl.ID_Clana))
+                    .ToList();
+            }
         });
         isLoading = false;
         StateHasChanged();
@@ -158,7 +278,4 @@ else
 
         StateHasChanged();
     }
-
-    [Inject]
-    private IJSRuntime JSRuntime { get; set; } = default!;
 }

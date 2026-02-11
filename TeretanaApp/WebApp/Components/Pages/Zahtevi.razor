@@ -1,8 +1,13 @@
 ﻿@page "/zahtevi"
+@attribute [Authorize(Roles = "Admin,Radnik")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
 @inject IZahtevZaUclanjenjeBusiness ZahtevBusiness
 @inject IRadnikBusiness RadnikBusiness
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
 
 <PageTitle>Zahtevi za Učlanjenje - Teretana</PageTitle>
 
@@ -16,7 +21,12 @@
 
 @if (isLoading)
 {
-    <p><em>Učitavanje...</em></p>
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Učitavanje...</span>
+        </div>
+        <p class="mt-2">Učitavanje...</p>
+    </div>
 }
 else if (zahtevi == null || zahtevi.Count == 0)
 {
@@ -24,7 +34,7 @@ else if (zahtevi == null || zahtevi.Count == 0)
 }
 else
 {
-    <table class="table table-striped">
+    <table class="table table-striped table-hover">
         <thead>
             <tr>
                 <th>ID</th>
@@ -55,7 +65,7 @@ else
                     <td>@zahtev.Datum_Rodjenja?.ToString("dd.MM.yyyy")</td>
                     <td>@zahtev.Datum_Upisa.ToString("dd.MM.yyyy HH:mm")</td>
                     <td>
-                        <button class="btn btn-sm btn-warning" @onclick="() => IzmeniZahtev(zahtev.ID_Zahteva)">
+                        <button class="btn btn-sm btn-warning me-1" @onclick="() => IzmeniZahtev(zahtev.ID_Zahteva)">
                             <i class="bi bi-pencil-fill"></i> Izmeni
                         </button>
                         <button class="btn btn-sm btn-danger" @onclick="() => ObrisiZahtev(zahtev.ID_Zahteva)">
@@ -135,7 +145,4 @@ else
 
         StateHasChanged();
     }
-
-    [Inject]
-    private IJSRuntime JSRuntime { get; set; } = default!;
 }

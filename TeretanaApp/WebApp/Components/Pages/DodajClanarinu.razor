@@ -1,5 +1,9 @@
 ﻿@page "/clanarine/dodaj"
+@attribute [Authorize(Roles = "Admin,Radnik")]
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
 @inject IClanarinarBusiness ClanarinarBusiness
 @inject IClanBusiness ClanBusiness
 @inject NavigationManager NavigationManager
@@ -10,7 +14,7 @@
 
 <div class="row">
     <div class="col-md-6">
-        <EditForm Model="@clanarina" OnValidSubmit="DodajClaناrinuSubmit">
+        <EditForm Model="@clanarina" OnValidSubmit="DodajClanarinuSubmit">
             <DataAnnotationsValidator />
             <ValidationSummary />
 
@@ -39,12 +43,12 @@
 
             <div class="mb-3">
                 <label class="form-label">Dužina (dana) *</label>
-                <InputNumber class="form-control" @bind-Value="clanarina.Duzina" @oninput="IzracunajDatumIsteka" />
+                <InputNumber class="form-control" @bind-Value="clanarina.Duzina" @bind-Value:after="IzracunajDatumIsteka" />
             </div>
 
             <div class="mb-3">
                 <label class="form-label">Datum početka *</label>
-                <InputDate class="form-control" @bind-Value="clanarina.Datum_Pocetka" @oninput="IzracunajDatumIsteka" />
+                <InputDate class="form-control" @bind-Value="clanarina.Datum_Pocetka" @bind-Value:after="IzracunajDatumIsteka" />
             </div>
 
             <div class="mb-3">
@@ -109,7 +113,7 @@
         }
     }
 
-    private async Task DodajClaناrinuSubmit()
+    private async Task DodajClanarinuSubmit()
     {
         isSubmitting = true;
         poruka = string.Empty;

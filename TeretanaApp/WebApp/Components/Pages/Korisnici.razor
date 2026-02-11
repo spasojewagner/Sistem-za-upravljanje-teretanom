@@ -1,0 +1,151 @@
+﻿@page "/korisnici"
+@attribute [Authorize(Roles = "Admin")]
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Entities
+@using BusinessLayer.Abstract
+@using DAL.Abstract
+@inject IKorisnikRepository KorisnikRepository
+@inject IRoleRepository RoleRepository
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Korisnici - Teretana</PageTitle>
+
+<h3>Upravljanje Korisnicima</h3>
+
+@if (isLoading)
+{
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Učitavanje...</span>
+        </div>
+        <p class="mt-2">Učitavanje...</p>
+    </div>
+}
+else if (korisnici == null || korisnici.Count == 0)
+{
+    <div class="alert alert-info">Nema korisnika u sistemu.</div>
+}
+else
+{
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Ime</th>
+                <th>Prezime</th>
+                <th>Email</th>
+                <th>Uloga</th>
+                <th>Status</th>
+                <th>Kreiran</th>
+                <th>Akcije</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var korisnik in korisnici)
+            {
+                var role = rolesDict.ContainsKey(korisnik.ID_Role)
+                ? rolesDict[korisnik.ID_Role]
+                : null;
+
+                <tr>
+                    <td>@korisnik.ID_Korisnika</td>
+                    <td>@korisnik.Username</td>
+                    <td>@korisnik.FirstName</td>
+                    <td>@korisnik.LastName</td>
+                    <td>@korisnik.Email</td>
+                    <td>
+                        <span class="badge @GetRoleBadgeClass(role?.Naziv ?? "")">
+                            @(role?.Naziv ?? "N/A")
+                        </span>
+                    </td>
+                    <td>
+                        @if (korisnik.Status)
+                        {
+                            <span class="badge bg-success">Aktivan</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Neaktivan</span>
+                        }
+                    </td>
+                    <td>@korisnik.CreatedDate.ToString("dd.MM.yyyy")</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1"
+                                @onclick="() => PromeniStatus(korisnik.ID_Korisnika, !korisnik.Status)">
+                            <i class="bi bi-@(korisnik.Status ? "x-circle" : "check-circle")"></i>
+                            @(korisnik.Status ? "Deaktiviraj" : "Aktiviraj")
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (!string.IsNullOrEmpty(poruka))
+{
+    <div class="alert @(porukaUspesna ? "alert-success" : "alert-danger") mt-3">
+        @poruka
+    </div>
+}
+
+@code {
+    private List<Korisnik> korisnici = new();
+    private Dictionary<int, Role> rolesDict = new();
+    private bool isLoading = true;
+    private string poruka = string.Empty;
+    private bool porukaUspesna = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UcitajKorisnike();
+    }
+
+    private async Task UcitajKorisnike()
+    {
+        isLoading = true;
+        await Task.Run(() =>
+        {
+            korisnici = KorisnikRepository.GetAll();
+            var roles = RoleRepository.GetAll();
+            rolesDict = roles.ToDictionary(r => r.ID_Role);
+        });
+        isLoading = false;
+    }
+
+    private async Task PromeniStatus(int korisnikId, bool noviStatus)
+    {
+        var korisnik = korisnici.FirstOrDefault(k => k.ID_Korisnika == korisnikId);
+        if (korisnik == null) return;
+
+        bool potvrda = await JSRuntime.InvokeAsync<bool>("confirm",
+            $"Da li ste sigurni da želite {(noviStatus ? "aktivirati" : "deaktivirati")} korisnika {korisnik.Username}?");
+
+        if (!potvrda) return;
+
+        await Task.Run(() =>
+        {
+            korisnik.Status = noviStatus;
+            KorisnikRepository.Update(korisnik);
+        });
+
+        poruka = $"Korisnik {korisnik.Username} je uspešno {(noviStatus ? "aktiviran" : "deaktiviran")}.";
+        porukaUspesna = true;
+        await UcitajKorisnike();
+        StateHasChanged();
+    }
+
+    private string GetRoleBadgeClass(string roleName)
+    {
+        return roleName switch
+        {
+            "Admin" => "bg-danger",
+            "Radnik" => "bg-primary",
+            "Trener" => "bg-success",
+            _ => "bg-secondary"
+        };
+    }
+}
