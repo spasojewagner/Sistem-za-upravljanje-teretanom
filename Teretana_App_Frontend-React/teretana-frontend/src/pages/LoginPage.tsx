@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import logo from "../assets/logo.png";
+import { authApi } from "../api/authApi";
+import { useAuthStore } from "../store/authStore";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { setAuth } = useAuthStore();
   const [form, setForm] = useState({ username: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -16,17 +19,23 @@ export default function LoginPage() {
     }
     setLoading(true);
     try {
-      // TODO: zameni sa pravim API pozivom kada backend bude gotov:
-      // const res = await api.post("/auth/login", form);
-      // localStorage.setItem("token", res.data.accessToken);
-      // localStorage.setItem("role", res.data.role);
-      // if (res.data.role === "Admin") navigate("/admin");
-      // else navigate("/");
+      const res = await authApi.login(form);
+      const data = res.data;
 
-      await new Promise((r) => setTimeout(r, 800));
+      setAuth(data.accessToken, {
+        id: data.userId,
+        username: data.username,
+        firstName: data.username, // API ne vraća firstName, koristimo username privremeno
+        lastName: "",
+        email: data.email,
+        role: data.role,
+        refId: (data as any).refID ?? undefined,
+        refType: data.refType ?? undefined,
+      });
+
       navigate("/admin");
-    } catch {
-      setError("Pogrešno korisničko ime ili lozinka.");
+    } catch (err: any) {
+      setError(err.response?.data || "Pogresno korisnicko ime ili lozinka.");
     } finally {
       setLoading(false);
     }
@@ -52,7 +61,7 @@ export default function LoginPage() {
             Prijava
           </h2>
           <p className="text-gray-500 text-sm mb-8">
-            Unesite vaše podatke za pristup sistemu.
+            Unesite vase podatke za pristup sistemu.
           </p>
 
           {error && (
@@ -63,14 +72,14 @@ export default function LoginPage() {
 
           <div className="mb-5">
             <label className="text-xs font-bold tracking-widest text-gray-400 uppercase block mb-2">
-              Korisničko ime
+              Korisnicko ime
             </label>
             <input
               type="text"
               value={form.username}
               onChange={(e) => setForm({ ...form, username: e.target.value })}
               onKeyDown={(e) => e.key === "Enter" && handleLogin()}
-              placeholder="Unesite korisničko ime"
+              placeholder="Unesite korisnicko ime"
               className="w-full bg-[#111] border border-[#333] hover:border-[#444] focus:border-orange-500 text-white px-4 py-3 text-sm outline-none transition-colors placeholder-gray-600"
             />
           </div>
@@ -99,14 +108,19 @@ export default function LoginPage() {
 
           <p className="text-center text-gray-500 text-sm mt-6">
             Nemate nalog?{" "}
-            <Link to="/register" className="text-orange-500 hover:text-orange-400 font-semibold">
+            <Link
+              to="/register"
+              className="text-orange-500 hover:text-orange-400 font-semibold"
+            >
               Registrujte se
             </Link>
           </p>
-
           <p className="text-center mt-4">
-            <Link to="/" className="text-gray-600 hover:text-gray-400 text-xs tracking-widest uppercase transition-colors">
-              ← Nazad na sajt
+            <Link
+              to="/"
+              className="text-gray-600 hover:text-gray-400 text-xs tracking-widest uppercase transition-colors"
+            >
+              Nazad na sajt
             </Link>
           </p>
         </div>
