@@ -4,5 +4,6 @@
   <Project Path="DAL/DAL.csproj" />
   <Project Path="Entities/Entities.csproj" />
   <Project Path="TestConsole/TestConsole.csproj" Id="a94a1dc1-6016-4037-a128-ca436903c0cc" />
+  <Project Path="TetretanaApp.Api/TetretanaApp.Api.csproj" Id="f4700b52-78fb-436f-a266-1f9e9838ed5e" />
   <Project Path="WebApp/WebApp.csproj" Id="c568c626-faee-4166-8889-c12f82985824" />
 </Solution>

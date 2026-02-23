@@ -1,0 +1,6 @@
+@TetretanaApp.Api_HostAddress = http://localhost:5104
+
+GET {{TetretanaApp.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
