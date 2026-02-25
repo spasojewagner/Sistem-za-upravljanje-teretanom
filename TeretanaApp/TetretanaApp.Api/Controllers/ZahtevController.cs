@@ -7,7 +7,7 @@ namespace TeretanaApp.Api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = "Admin,Radnik")]
+    [Authorize(Roles = "Admin,Radnik,Korisnik")]
     public class ZahtevController : ControllerBase
     {
         private readonly IZahtevZaUclanjenjeBusiness _zahtevBusiness;

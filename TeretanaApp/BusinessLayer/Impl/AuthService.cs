@@ -45,7 +45,8 @@ namespace BusinessLayer.Impl
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
                 Status = true,
                 CreatedDate = DateTime.UtcNow,
-                ID_Role = 2, // Default role (Radnik)
+                ID_Role = 5, // Default role (Korisnik) — umesto 2 (Radnik)
+                //ID_Role = 2, // Default role (Radnik)
                 RefreshToken = _jwtService.GenerateRefreshToken(),
                 RefreshTokenExpiry = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
                 RefID = null,
@@ -195,16 +196,29 @@ namespace BusinessLayer.Impl
 
             return true;
         }
-
-        private string GetRoleName(int roleId)
+        public List<Korisnik> GetAllKorisnici()
         {
-            return roleId switch
-            {
-                1 => "Admin",
-                2 => "Radnik",
-                3 => "Trener",
-                _ => "Guest"
-            };
+            return _korisnikRepository.GetAll();
         }
+
+        public bool ChangeRole(int userId, int newRoleId, int? refId, string? refType)
+        {
+            var korisnik = _korisnikRepository.Get(userId);
+            if (korisnik == null || korisnik.ID_Korisnika == 0) return false;
+
+            korisnik.ID_Role = newRoleId;
+            korisnik.RefID = refId;
+            korisnik.RefType = refType;
+            return _korisnikRepository.Update(korisnik);
+        }
+        private string GetRoleName(int roleId) => roleId switch
+        {
+            1 => "Admin",
+            2 => "Radnik",
+            3 => "Trener",
+            4 => "Clan",
+            5 => "Korisnik",
+            _ => "Korisnik"  // default pri registraciji
+        };
     }
 }

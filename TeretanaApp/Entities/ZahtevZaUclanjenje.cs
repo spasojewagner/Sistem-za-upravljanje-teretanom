@@ -6,7 +6,8 @@ namespace Entities
     {
         public int ID_Zahteva { get; set; }
 
-        public int ID_Radnika { get; set; }
+        // Nullable — korisnik može slati zahtev bez radnika
+        public int? ID_Radnika { get; set; }
 
         [Required(ErrorMessage = "Ime je obavezno")]
         [MaxLength(50, ErrorMessage = "Ime ne može biti duže od 50 karaktera")]

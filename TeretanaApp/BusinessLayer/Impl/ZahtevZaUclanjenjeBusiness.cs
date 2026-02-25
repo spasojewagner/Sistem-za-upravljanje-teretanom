@@ -10,7 +10,9 @@ namespace BusinessLayer.Impl
         private readonly IZahtevZaUclanjenjeRepository _zahtevRepository;
         private readonly IRadnikRepository _radnikRepository;
 
-        public ZahtevZaUclanjenjeBusiness(IZahtevZaUclanjenjeRepository zahtevRepository, IRadnikRepository radnikRepository)
+        public ZahtevZaUclanjenjeBusiness(
+            IZahtevZaUclanjenjeRepository zahtevRepository,
+            IRadnikRepository radnikRepository)
         {
             _zahtevRepository = zahtevRepository;
             _radnikRepository = radnikRepository;
@@ -18,221 +20,108 @@ namespace BusinessLayer.Impl
 
         public ResultWrapper Add(ZahtevZaUclanjenje zahtev)
         {
-            if (zahtev.ID_Radnika <= 0)
+            // Ako je ID_Radnika popunjeno — proveri da li radnik postoji
+            // Ako je null ili 0 — korisnik sam podnosi zahtev, preskačemo proveru
+            if (zahtev.ID_Radnika.HasValue && zahtev.ID_Radnika.Value > 0)
             {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = "Nevažeći ID radnika"
-                };
+                var radnik = _radnikRepository.Get(zahtev.ID_Radnika.Value);
+                if (radnik == null || radnik.ID_Radnika == 0)
+                    return new ResultWrapper { Status = false, Message = "Radnik ne postoji" };
             }
-
-            var radnik = _radnikRepository.Get(zahtev.ID_Radnika);
-            if (radnik == null || radnik.ID_Radnika == 0)
+            else
             {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = "Radnik ne postoji"
-                };
+                // Normalizuj — postavi na null umesto 0
+                zahtev.ID_Radnika = null;
             }
 
             if (string.IsNullOrWhiteSpace(zahtev.Ime))
-            {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = "Ime je obavezno"
-                };
-            }
+                return new ResultWrapper { Status = false, Message = "Ime je obavezno" };
 
             if (string.IsNullOrWhiteSpace(zahtev.Prezime))
-            {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = "Prezime je obavezno"
-                };
-            }
+                return new ResultWrapper { Status = false, Message = "Prezime je obavezno" };
 
-            // Postavi trenutni datum i vreme kao Datum_Upisa
             zahtev.Datum_Upisa = DateTime.Now;
 
             try
             {
                 bool result = _zahtevRepository.Add(zahtev);
-                if (result)
-                {
-                    return new ResultWrapper
-                    {
-                        Status = true,
-                        Message = "Zahtev za učlanjenje je uspešno kreiran"
-                    };
-                }
-                else
-                {
-                    return new ResultWrapper
-                    {
-                        Status = false,
-                        Message = "Greška pri kreiranju zahteva"
-                    };
-                }
+                return result
+                    ? new ResultWrapper { Status = true, Message = "Zahtev za učlanjenje je uspešno kreiran" }
+                    : new ResultWrapper { Status = false, Message = "Greška pri kreiranju zahteva" };
             }
             catch (Exception ex)
             {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = $"Greška: {ex.Message}"
-                };
+                return new ResultWrapper { Status = false, Message = $"Greška: {ex.Message}" };
             }
         }
 
         public ResultWrapper Update(ZahtevZaUclanjenje zahtev)
         {
             if (zahtev.ID_Zahteva <= 0)
-            {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = "Nevažeći ID zahteva"
-                };
-            }
+                return new ResultWrapper { Status = false, Message = "Nevažeći ID zahteva" };
 
-            var existingZahtev = _zahtevRepository.Get(zahtev.ID_Zahteva);
-            if (existingZahtev == null || existingZahtev.ID_Zahteva == 0)
-            {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = "Zahtev ne postoji"
-                };
-            }
+            var existing = _zahtevRepository.Get(zahtev.ID_Zahteva);
+            if (existing == null || existing.ID_Zahteva == 0)
+                return new ResultWrapper { Status = false, Message = "Zahtev ne postoji" };
 
             if (string.IsNullOrWhiteSpace(zahtev.Ime))
-            {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = "Ime je obavezno"
-                };
-            }
+                return new ResultWrapper { Status = false, Message = "Ime je obavezno" };
 
             if (string.IsNullOrWhiteSpace(zahtev.Prezime))
-            {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = "Prezime je obavezno"
-                };
-            }
+                return new ResultWrapper { Status = false, Message = "Prezime je obavezno" };
 
             try
             {
                 bool result = _zahtevRepository.Update(zahtev);
-                if (result)
-                {
-                    return new ResultWrapper
-                    {
-                        Status = true,
-                        Message = "Zahtev je uspešno ažuriran"
-                    };
-                }
-                else
-                {
-                    return new ResultWrapper
-                    {
-                        Status = false,
-                        Message = "Greška pri ažuriranju zahteva"
-                    };
-                }
+                return result
+                    ? new ResultWrapper { Status = true, Message = "Zahtev je uspešno ažuriran" }
+                    : new ResultWrapper { Status = false, Message = "Greška pri ažuriranju zahteva" };
             }
             catch (Exception ex)
             {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = $"Greška: {ex.Message}"
-                };
+                return new ResultWrapper { Status = false, Message = $"Greška: {ex.Message}" };
             }
         }
 
         public ResultWrapper Delete(int id)
         {
             if (id <= 0)
-            {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = "Nevažeći ID zahteva"
-                };
-            }
+                return new ResultWrapper { Status = false, Message = "Nevažeći ID zahteva" };
 
-            var existingZahtev = _zahtevRepository.Get(id);
-            if (existingZahtev == null || existingZahtev.ID_Zahteva == 0)
-            {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = "Zahtev ne postoji"
-                };
-            }
+            var existing = _zahtevRepository.Get(id);
+            if (existing == null || existing.ID_Zahteva == 0)
+                return new ResultWrapper { Status = false, Message = "Zahtev ne postoji" };
 
             try
             {
                 bool result = _zahtevRepository.Delete(id);
-                if (result)
-                {
-                    return new ResultWrapper
-                    {
-                        Status = true,
-                        Message = "Zahtev je uspešno obrisan"
-                    };
-                }
-                else
-                {
-                    return new ResultWrapper
-                    {
-                        Status = false,
-                        Message = "Greška pri brisanju zahteva"
-                    };
-                }
+                return result
+                    ? new ResultWrapper { Status = true, Message = "Zahtev je uspešno obrisan" }
+                    : new ResultWrapper { Status = false, Message = "Greška pri brisanju zahteva" };
             }
             catch (Exception ex)
             {
-                return new ResultWrapper
-                {
-                    Status = false,
-                    Message = $"Greška: {ex.Message}"
-                };
+                return new ResultWrapper { Status = false, Message = $"Greška: {ex.Message}" };
             }
         }
 
         public ZahtevZaUclanjenje? Get(int id)
         {
-            if (id <= 0)
-                return null;
-
+            if (id <= 0) return null;
             var zahtev = _zahtevRepository.Get(id);
             return zahtev.ID_Zahteva > 0 ? zahtev : null;
         }
 
         public List<ZahtevZaUclanjenje> GetAll()
-        {
-            return _zahtevRepository.GetAll();
-        }
+            => _zahtevRepository.GetAll();
 
         public List<ZahtevZaUclanjenje> GetByIdRadnika(int idRadnika)
         {
-            if (idRadnika <= 0)
-                return new List<ZahtevZaUclanjenje>();
-
+            if (idRadnika <= 0) return new List<ZahtevZaUclanjenje>();
             return _zahtevRepository.GetByIdRadnika(idRadnika);
         }
 
         public List<ZahtevZaUclanjenje> GetByDatumUpisa(DateTime datum)
-        {
-            return _zahtevRepository.GetByDatumUpisa(datum);
-        }
+            => _zahtevRepository.GetByDatumUpisa(datum);
     }
 }

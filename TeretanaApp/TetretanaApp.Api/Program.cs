@@ -12,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 // --- CORS za React ---
 builder.Services.AddCors(options => {
     options.AddPolicy("ReactApp", policy => {
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins("http://localhost:5173", "http://localhost:5174")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
@@ -69,7 +69,11 @@ builder.Services.AddScoped<IRadnikBusiness, RadnikBusiness>();
 builder.Services.AddScoped<ITrenerClanBusiness, TrenerClanBusiness>();
 builder.Services.AddScoped<IZahtevZaUclanjenjeBusiness, ZahtevZaUclanjenjeBusiness>();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
