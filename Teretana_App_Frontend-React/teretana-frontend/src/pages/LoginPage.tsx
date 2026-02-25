@@ -25,7 +25,7 @@ export default function LoginPage() {
       setAuth(data.accessToken, {
         id: data.userId,
         username: data.username,
-        firstName: data.username, // API ne vraća firstName, koristimo username privremeno
+        firstName: data.username,
         lastName: "",
         email: data.email,
         role: data.role,
@@ -33,9 +33,14 @@ export default function LoginPage() {
         refType: data.refType ?? undefined,
       });
 
-      navigate("/admin");
+      // Redirect na osnovu role
+      if (data.role === "Korisnik") {
+        navigate("/korisnik");
+      } else {
+        navigate("/admin");
+      }
     } catch (err: any) {
-      setError(err.response?.data || "Pogresno korisnicko ime ili lozinka.");
+      setError(err.response?.data || "Pogrešno korisničko ime ili lozinka.");
     } finally {
       setLoading(false);
     }
@@ -61,7 +66,7 @@ export default function LoginPage() {
             Prijava
           </h2>
           <p className="text-gray-500 text-sm mb-8">
-            Unesite vase podatke za pristup sistemu.
+            Unesite vaše podatke za pristup sistemu.
           </p>
 
           {error && (
@@ -72,14 +77,14 @@ export default function LoginPage() {
 
           <div className="mb-5">
             <label className="text-xs font-bold tracking-widest text-gray-400 uppercase block mb-2">
-              Korisnicko ime
+              Korisničko ime
             </label>
             <input
               type="text"
               value={form.username}
               onChange={(e) => setForm({ ...form, username: e.target.value })}
               onKeyDown={(e) => e.key === "Enter" && handleLogin()}
-              placeholder="Unesite korisnicko ime"
+              placeholder="Unesite korisničko ime"
               className="w-full bg-[#111] border border-[#333] hover:border-[#444] focus:border-orange-500 text-white px-4 py-3 text-sm outline-none transition-colors placeholder-gray-600"
             />
           </div>
@@ -120,7 +125,7 @@ export default function LoginPage() {
               to="/"
               className="text-gray-600 hover:text-gray-400 text-xs tracking-widest uppercase transition-colors"
             >
-              Nazad na sajt
+              ← Nazad na sajt
             </Link>
           </p>
         </div>

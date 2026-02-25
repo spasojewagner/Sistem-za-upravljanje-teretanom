@@ -274,3 +274,39 @@ export const useZahtevStore = create<ZahtevState>((set) => ({
     }
   },
 }))
+// ════════════════════════════════════════════════════════════
+// KORISNICI (Admin only)
+// ════════════════════════════════════════════════════════════
+export interface KorisnikUser {
+  iD_Korisnika: number
+  username: string
+  firstName: string
+  lastName: string
+  email: string
+  iD_Role: number
+  refID?: number
+  refType?: string
+  status: boolean
+}
+
+interface KorisnikUserState {
+  data: KorisnikUser[]; loading: boolean
+  fetch: () => Promise<void>
+  changeRole: (id: number, newRoleId: number, refId?: number, refType?: string) => Promise<string | null>
+}
+
+export const useKorisnikUserStore = create<KorisnikUserState>((set) => ({
+  data: [], loading: false,
+  fetch: async () => {
+    set({ loading: true })
+    try { const r = await api.get('/korisnik'); set({ data: r.data }) }
+    catch {} finally { set({ loading: false }) }
+  },
+  changeRole: async (id, newRoleId, refId, refType) => {
+    try {
+      await api.put(`/korisnik/${id}/rola`, { newRoleId, refId, refType })
+      return null
+    }
+    catch (e: any) { return parseError(e) }
+  },
+}))
